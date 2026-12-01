@@ -19,6 +19,10 @@
     <!-- PDF.js (Chuyển đổi file PDF thành ảnh sắc nét để không bao giờ mất công thức/hình vẽ) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
+    <!-- Firebase Compat SDK (Realtime Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
     <script>
         tailwind.config = {
             theme: {
@@ -28,7 +32,7 @@
                     }
                 }
             }
-        }
+        };
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
@@ -48,7 +52,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
-    <!-- Màn hình Đăng nhập Admin (Bắt buộc đăng nhập mới vào giao diện) -->
+    <!-- Màn hình Đăng nhập Admin -->
     <div id="admin-login-screen" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-7 fade-in">
             <div class="flex items-center gap-3 mb-5">
@@ -57,7 +61,7 @@
                 </div>
                 <div>
                     <h2 class="text-xl font-bold text-slate-900">Đăng nhập Quản Trị (Admin)</h2>
-                    <p class="text-xs text-slate-500">EduExam Visual 2025 • Mỗi tài khoản có 1 ID Private riêng</p>
+                    <p class="text-xs text-slate-500">EduExam Visual 2025 • Đồng bộ Firebase Realtime</p>
                 </div>
             </div>
 
@@ -124,6 +128,10 @@
                     <input type="text" id="forgot-admin-pid-input" required placeholder="VD: ADM-XXXXXX" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-mono uppercase">
                 </div>
                 <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mã PIN khôi phục (do Server cấp)</label>
+                    <input type="text" id="forgot-admin-pin-input" required placeholder="VD: 9999" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-mono">
+                </div>
+                <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mật khẩu mới</label>
                     <input type="password" id="forgot-admin-new-pwd-input" required minlength="4" placeholder="Nhập mật khẩu mới..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
                 </div>
@@ -134,9 +142,68 @@
         </div>
     </div>
 
-    <!-- Giao diện chính Admin (Chỉ hiển thị khi đã đăng nhập) -->
+    <!-- Modal Chỉnh sửa Khóa & Lịch mở đề cho đề đã xuất bản -->
+    <div id="exam-schedule-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 fade-in space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Cài đặt Khóa & Thời gian mở đề</h3>
+                    <p id="schedule-modal-exam-title" class="text-xs text-slate-500 mt-0.5 line-clamp-1">---</p>
+                </div>
+                <button type="button" onclick="closeExamScheduleModal()" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3.5">
+                <label class="flex items-center justify-between p-3.5 rounded-xl border border-rose-200 bg-rose-50/50 cursor-pointer">
+                    <div>
+                        <div class="text-sm font-bold text-rose-900">Khóa đề thủ công ngay lập tức</div>
+                        <div class="text-xs text-rose-700">Khi bật khóa, học sinh không thể bắt đầu làm đề dù đang trong khung giờ mở.</div>
+                    </div>
+                    <input type="checkbox" id="modal-exam-locked" class="w-4 h-4 accent-rose-600 rounded">
+                </label>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Chế độ thời gian mở đề</label>
+                    <select id="modal-schedule-mode" onchange="toggleScheduleInputs('modal')" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800">
+                        <option value="always">Mở tự do (không giới hạn thời gian)</option>
+                        <option value="duration">1. Mở trong thời gian bao nhiêu (phút tính từ thời điểm kích hoạt)</option>
+                        <option value="window">2. Mở từ thời điểm nào đến thời điểm nào</option>
+                    </select>
+                </div>
+
+                <div id="modal-duration-box" class="hidden p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                    <label class="block text-xs font-bold text-amber-950">Thời lượng mở đề (phút)</label>
+                    <input type="number" id="modal-duration-minutes" min="1" max="10080" value="60" class="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-900">
+                    <label class="flex items-center gap-2 text-xs font-medium text-amber-900 cursor-pointer">
+                        <input type="checkbox" id="modal-reset-start-now" checked class="accent-amber-600 rounded">
+                        <span>Bắt đầu tính thời gian mở từ ngay bây giờ khi lưu</span>
+                    </label>
+                </div>
+
+                <div id="modal-window-box" class="hidden p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-950 mb-1">Mở từ thời điểm</label>
+                        <input type="datetime-local" id="modal-open-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-950 mb-1">Đến thời điểm</label>
+                        <input type="datetime-local" id="modal-close-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                <button type="button" onclick="closeExamScheduleModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                <button type="button" onclick="saveExamScheduleModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">Lưu cài đặt</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Giao diện chính Admin -->
     <div id="admin-main-content" class="hidden flex-1 flex flex-col">
-        <!-- Header Admin (Chống tràn trên mọi độ rộng màn hình) -->
+        <!-- Header Admin -->
         <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -148,6 +215,7 @@
                             <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-snug">EduExam Visual 2025</h1>
                             <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[11px] font-bold uppercase">Admin</span>
                             <span id="header-admin-private-id-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-mono font-bold">ID: ---</span>
+                            <span id="admin-rtdb-status-badge" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Realtime</span>
                         </div>
                         <p class="text-xs text-slate-500 hidden xl:block truncate">Đăng đề gốc giữ nguyên hình ảnh & công thức • Chấm & nhận xét bài làm</p>
                     </div>
@@ -255,6 +323,51 @@
                         </div>
                     </div>
 
+                    <!-- Cài đặt Khóa đề & Thời gian mở đề khi tạo mới -->
+                    <div class="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i data-lucide="clock-4" class="w-4 h-4 text-indigo-600"></i>
+                                    <span>Trạng thái Khóa & Lịch mở đề cho Học sinh</span>
+                                </h3>
+                                <p class="text-xs text-slate-500">Chọn mở tự do, mở trong khoảng thời lượng (phút), hoặc mở theo khung giờ cụ thể.</p>
+                            </div>
+
+                            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-bold text-rose-700 cursor-pointer">
+                                <input type="checkbox" id="draft-exam-locked" class="w-4 h-4 accent-rose-600 rounded">
+                                <span>Khóa đề ngay khi xuất bản</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                            <div class="md:col-span-4">
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Chế độ mở đề</label>
+                                <select id="draft-schedule-mode" onchange="toggleScheduleInputs('draft')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800">
+                                    <option value="always">Mở tự do (không giới hạn thời gian)</option>
+                                    <option value="duration">1. Mở trong thời gian bao nhiêu (phút)</option>
+                                    <option value="window">2. Mở từ thời điểm nào đến thời điểm nào</option>
+                                </select>
+                            </div>
+
+                            <div id="draft-duration-box" class="hidden md:col-span-8">
+                                <label class="block text-[11px] font-bold uppercase text-amber-800 mb-1">Mở trong bao nhiêu phút (tính từ lúc xuất bản)</label>
+                                <input type="number" id="draft-duration-minutes" min="1" max="10080" value="60" class="w-full sm:w-56 bg-white border border-amber-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900">
+                            </div>
+
+                            <div id="draft-window-box" class="hidden md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Mở từ thời điểm</label>
+                                    <input type="datetime-local" id="draft-open-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Đến thời điểm</label>
+                                    <input type="datetime-local" id="draft-close-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Khu vực tải file PDF hoặc nhiều ảnh -->
                     <div class="mt-5">
                         <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tải lên file đề gốc (PDF hoặc nhiều trang ảnh PNG/JPG) <span class="text-rose-500">*</span></label>
@@ -340,8 +453,8 @@
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div>
-                            <h2 class="text-xl font-bold text-slate-900">Kho đề thi đang mở cho Học sinh</h2>
-                            <p class="text-xs text-slate-500 mt-1">Tất cả đề ở đây đã sẵn sàng trên trang Học sinh (student.html).</p>
+                            <h2 class="text-xl font-bold text-slate-900">Kho đề thi & Quản lý Khóa / Lịch mở</h2>
+                            <p class="text-xs text-slate-500 mt-1">Khóa/mở đề nhanh, cài đặt thời lượng mở hoặc khung giờ mở/đóng đồng bộ realtime tới trang Học sinh.</p>
                         </div>
                         <button onclick="switchAdminTab('upload')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-4 h-4"></i> Thêm đề mới
@@ -357,19 +470,34 @@
             <!-- ========================================================= -->
             <section id="tab-submissions" class="hidden fade-in space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <!-- Cột trái: Danh sách bài nộp -->
-                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <!-- Cột trái: Danh sách bài nộp + Bộ lọc -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5">
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div>
                                 <h2 class="font-bold text-slate-900 text-base">Bài nộp của Học sinh</h2>
-                                <p class="text-xs text-slate-500">Chọn một bài làm để xem chi tiết & viết nhận xét</p>
+                                <p class="text-xs text-slate-500">Lọc nhanh và chọn một bài làm để xem & nhận xét</p>
                             </div>
                             <button onclick="refreshAllAdminData()" title="Làm mới danh sách bài nộp" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
                                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                             </button>
                         </div>
 
-                        <div id="submissions-list-container" class="space-y-3 max-h-[650px] overflow-y-auto pr-1"></div>
+                        <!-- Bộ lọc bài nộp -->
+                        <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                            <input type="text" id="sub-filter-search" oninput="renderSubmissionsList()" placeholder="Tìm tên hoặc tài khoản học sinh..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="sub-filter-exam" onchange="renderSubmissionsList()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="">Tất cả đề thi</option>
+                                </select>
+                                <select id="sub-filter-feedback" onchange="renderSubmissionsList()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="">Tất cả trạng thái</option>
+                                    <option value="unreviewed">Chưa nhận xét</option>
+                                    <option value="reviewed">Đã nhận xét</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="submissions-list-container" class="space-y-3 max-h-[600px] overflow-y-auto pr-1"></div>
                     </div>
 
                     <!-- Cột phải: Chi tiết bài làm & Khung nhập nhận xét của Admin -->
@@ -481,7 +609,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
                                 <h3 class="text-lg font-bold text-slate-900">Danh sách tài khoản học sinh đã cấp</h3>
-                                <p class="text-xs text-slate-500">Chỉ hiển thị các học sinh thuộc ID Private của bạn.</p>
+                                <p class="text-xs text-slate-500">Đồng bộ realtime qua Firebase cho các học sinh thuộc ID Private của bạn.</p>
                             </div>
                         </div>
 
@@ -495,18 +623,350 @@
 
     <script>
         // =========================================================================
-        // ĐĂNG NHẬP ADMIN (CHỈ TÀI KHOẢN DO ADMIN SERVER CẤP MỚI ĐĂNG NHẬP ĐƯỢC)
+        // CẤU HÌNH FIREBASE REALTIME DATABASE
         // =========================================================================
-        const ADMIN_AUTH_SESSION_KEY = 'eduexam_admin_auth_v1';
-        const ADMIN_ACCOUNTS_STORE_KEY = 'eduexam_admin_accounts_v1';
-        const ADMIN_HEARTBEAT_STORE_KEY = 'eduexam_admin_heartbeats_v1';
-        const ISSUED_STUDENTS_STORE_KEY = 'eduexam_issued_students_v1';
+        const firebaseConfig = {
+            apiKey: "AIzaSyDq0UKWmWIvTU7VWXRAo9P9fWAjehSjUrY",
+            authDomain: "eduexam-3d389.firebaseapp.com",
+            databaseURL: "https://eduexam-3d389-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "eduexam-3d389",
+            storageBucket: "eduexam-3d389.firebasestorage.app",
+            messagingSenderId: "567333407907",
+            appId: "1:567333407907:web:d168626e28b62857474316",
+            measurementId: "G-ZHP5VB5XFH"
+        };
 
-        const DEFAULT_ADMIN_ACCOUNTS = [];
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const rtdb = firebase.database();
+
+        const ADMIN_AUTH_SESSION_KEY = 'eduexam_admin_auth_v1';
 
         let currentAdminSession = null;
         let currentAdminTab = 'upload';
         let adminHeartbeatTimer = null;
+        let scheduleBadgeTimer = null;
+        let realtimeListenersAttached = false;
+
+        let adminsMap = {};
+        let studentsMap = {};
+        let examsMap = {};
+        let submissionsMap = {};
+
+        let cachedExams = [];
+        let cachedSubmissions = [];
+
+        let draftPages = [];
+        let draftPreviewPageIdx = 0;
+        let draftQuestions = [];
+        let selectedReviewSubmissionId = null;
+        let editingScheduleExamId = null;
+
+        function encodeAccountKey(username) {
+            return encodeURIComponent(String(username || '').trim().toLowerCase()).replace(/\./g, '%2E');
+        }
+
+        function encodeStudentKey(adminPrivateId, username) {
+            const pid = String(adminPrivateId || '').trim().toUpperCase();
+            const u = String(username || '').trim().toLowerCase();
+            return `${encodeAccountKey(pid)}__${encodeAccountKey(u)}`;
+        }
+
+        // =========================================================================
+        // TRẠNG THÁI KHÓA & LỊCH MỞ ĐỀ (DÙNG CHUNG CHO ADMIN & STUDENT)
+        // =========================================================================
+        function toDatetimeLocalValue(ts) {
+            if (!ts) return '';
+            const d = new Date(Number(ts));
+            if (isNaN(d.getTime())) return '';
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function parseDatetimeLocalValue(val) {
+            if (!val) return null;
+            const ts = new Date(val).getTime();
+            return isNaN(ts) ? null : ts;
+        }
+
+        function getExamAccessState(exam, nowTs = Date.now()) {
+            if (!exam) return { canTake: false, reason: 'Không tồn tại', label: 'Đã khóa', tone: 'rose' };
+
+            if (exam.isLocked) {
+                return {
+                    canTake: false,
+                    reason: 'Đề thi đang bị Admin khóa.',
+                    label: 'Đang khóa',
+                    tone: 'rose'
+                };
+            }
+
+            const mode = exam.scheduleMode || 'always';
+
+            if (mode === 'duration') {
+                const mins = Math.max(1, parseInt(exam.windowDurationMinutes, 10) || 60);
+                const startTs = Number(exam.windowStartedAtTs || exam.createdAtTs || nowTs);
+                const endTs = startTs + mins * 60 * 1000;
+
+                if (nowTs > endTs) {
+                    return {
+                        canTake: false,
+                        reason: `Đã hết thời gian mở đề (${mins} phút, kết thúc lúc ${new Date(endTs).toLocaleString('vi-VN')}).`,
+                        label: `Hết hạn (${mins}p)`,
+                        tone: 'slate'
+                    };
+                }
+                const remMin = Math.max(1, Math.ceil((endTs - nowTs) / 60000));
+                return {
+                    canTake: true,
+                    reason: '',
+                    label: `Mở trong ${mins}p (còn ~${remMin}p)`,
+                    tone: 'emerald'
+                };
+            }
+
+            if (mode === 'window') {
+                const openTs = exam.openAtTs ? Number(exam.openAtTs) : null;
+                const closeTs = exam.closeAtTs ? Number(exam.closeAtTs) : null;
+
+                if (openTs && nowTs < openTs) {
+                    return {
+                        canTake: false,
+                        reason: `Đề thi sẽ mở lúc ${new Date(openTs).toLocaleString('vi-VN')}.`,
+                        label: `Chưa mở (${new Date(openTs).toLocaleString('vi-VN')})`,
+                        tone: 'amber'
+                    };
+                }
+                if (closeTs && nowTs > closeTs) {
+                    return {
+                        canTake: false,
+                        reason: `Đề thi đã đóng lúc ${new Date(closeTs).toLocaleString('vi-VN')}.`,
+                        label: 'Đã đóng lịch',
+                        tone: 'slate'
+                    };
+                }
+                return {
+                    canTake: true,
+                    reason: '',
+                    label: closeTs ? `Đang mở (đến ${new Date(closeTs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(closeTs).toLocaleDateString('vi-VN')})` : 'Đang mở',
+                    tone: 'emerald'
+                };
+            }
+
+            return {
+                canTake: true,
+                reason: '',
+                label: 'Đang mở thi',
+                tone: 'emerald'
+            };
+        }
+
+        function toggleScheduleInputs(prefix) {
+            const mode = document.getElementById(`${prefix}-schedule-mode`).value;
+            const durBox = document.getElementById(`${prefix}-duration-box`);
+            const winBox = document.getElementById(`${prefix}-window-box`);
+            if (durBox) durBox.classList.toggle('hidden', mode !== 'duration');
+            if (winBox) winBox.classList.toggle('hidden', mode !== 'window');
+        }
+
+        function buildSchedulePayloadFromDraft() {
+            const isLocked = Boolean(document.getElementById('draft-exam-locked')?.checked);
+            const scheduleMode = document.getElementById('draft-schedule-mode')?.value || 'always';
+            const nowTs = Date.now();
+
+            let windowDurationMinutes = null;
+            let windowStartedAtTs = null;
+            let openAtTs = null;
+            let closeAtTs = null;
+
+            if (scheduleMode === 'duration') {
+                windowDurationMinutes = Math.max(1, parseInt(document.getElementById('draft-duration-minutes')?.value, 10) || 60);
+                windowStartedAtTs = nowTs;
+            } else if (scheduleMode === 'window') {
+                openAtTs = parseDatetimeLocalValue(document.getElementById('draft-open-at')?.value);
+                closeAtTs = parseDatetimeLocalValue(document.getElementById('draft-close-at')?.value);
+                if (openAtTs && closeAtTs && closeAtTs <= openAtTs) {
+                    return { error: 'Thời điểm kết thúc phải lớn hơn thời điểm mở đề!' };
+                }
+            }
+
+            return {
+                isLocked,
+                scheduleMode,
+                windowDurationMinutes,
+                windowStartedAtTs,
+                openAtTs,
+                closeAtTs
+            };
+        }
+
+        async function toggleQuickLockExam(examId) {
+            const ex = cachedExams.find(e => e.id === examId);
+            if (!ex) return;
+            const nextLocked = !ex.isLocked;
+            try {
+                await rtdb.ref(`exams/${examId}/isLocked`).set(nextLocked);
+                showToast(nextLocked ? `Đã khóa đề "${ex.title}".` : `Đã mở khóa đề "${ex.title}".`, 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi cập nhật trạng thái khóa đề!', 'error');
+            }
+        }
+
+        function openExamScheduleModal(examId) {
+            const ex = cachedExams.find(e => e.id === examId);
+            if (!ex) return;
+            editingScheduleExamId = examId;
+
+            document.getElementById('schedule-modal-exam-title').textContent = ex.title;
+            document.getElementById('modal-exam-locked').checked = Boolean(ex.isLocked);
+            const mode = ex.scheduleMode || 'always';
+            document.getElementById('modal-schedule-mode').value = mode;
+            document.getElementById('modal-duration-minutes').value = ex.windowDurationMinutes || 60;
+            document.getElementById('modal-reset-start-now').checked = false;
+
+            const now = Date.now();
+            document.getElementById('modal-open-at').value = toDatetimeLocalValue(ex.openAtTs || now);
+            document.getElementById('modal-close-at').value = toDatetimeLocalValue(ex.closeAtTs || (now + 3600000));
+
+            toggleScheduleInputs('modal');
+            const modal = document.getElementById('exam-schedule-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeExamScheduleModal() {
+            editingScheduleExamId = null;
+            const modal = document.getElementById('exam-schedule-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveExamScheduleModal() {
+            if (!editingScheduleExamId) return;
+            const ex = cachedExams.find(e => e.id === editingScheduleExamId);
+            if (!ex) return;
+
+            const isLocked = Boolean(document.getElementById('modal-exam-locked').checked);
+            const scheduleMode = document.getElementById('modal-schedule-mode').value;
+            const nowTs = Date.now();
+
+            let windowDurationMinutes = null;
+            let windowStartedAtTs = null;
+            let openAtTs = null;
+            let closeAtTs = null;
+
+            if (scheduleMode === 'duration') {
+                windowDurationMinutes = Math.max(1, parseInt(document.getElementById('modal-duration-minutes').value, 10) || 60);
+                const resetNow = document.getElementById('modal-reset-start-now').checked;
+                windowStartedAtTs = (resetNow || !ex.windowStartedAtTs) ? nowTs : ex.windowStartedAtTs;
+            } else if (scheduleMode === 'window') {
+                openAtTs = parseDatetimeLocalValue(document.getElementById('modal-open-at').value);
+                closeAtTs = parseDatetimeLocalValue(document.getElementById('modal-close-at').value);
+                if (openAtTs && closeAtTs && closeAtTs <= openAtTs) {
+                    showToast('Thời điểm kết thúc phải lớn hơn thời điểm mở đề!', 'warning');
+                    return;
+                }
+            }
+
+            try {
+                await rtdb.ref(`exams/${editingScheduleExamId}`).update({
+                    isLocked,
+                    scheduleMode,
+                    windowDurationMinutes,
+                    windowStartedAtTs,
+                    openAtTs,
+                    closeAtTs
+                });
+                closeExamScheduleModal();
+                showToast('Đã cập nhật cài đặt khóa & thời gian mở đề!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi lưu cài đặt lịch mở đề trên Firebase!', 'error');
+            }
+        }
+
+        // =========================================================================
+        // KẾT NỐI FIREBASE REALTIME DATABASE
+        // =========================================================================
+        function updateAdminConnectionBadge(connected) {
+            const badge = document.getElementById('admin-rtdb-status-badge');
+            if (!badge) return;
+            if (connected) {
+                badge.className = 'px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold';
+                badge.textContent = 'Realtime Online';
+            } else {
+                badge.className = 'px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold';
+                badge.textContent = 'Đang kết nối...';
+            }
+        }
+
+        function attachAdminRealtimeListeners() {
+            if (realtimeListenersAttached) return;
+            realtimeListenersAttached = true;
+
+            rtdb.ref('.info/connected').on('value', (snap) => {
+                updateAdminConnectionBadge(Boolean(snap.val()));
+                if (snap.val() && currentAdminSession?.user && !currentAdminSession.disabled) {
+                    writeHeartbeatOnce(currentAdminSession.user, true);
+                }
+            });
+
+            rtdb.ref('admins').on('value', (snap) => {
+                adminsMap = snap.val() || {};
+                syncCurrentAdminSessionWithCloud();
+            }, (err) => {
+                console.error(err);
+                showToast('Lỗi đọc dữ liệu Admin từ Firebase. Kiểm tra Rules Realtime Database!', 'error');
+            });
+
+            rtdb.ref('students').on('value', (snap) => {
+                studentsMap = snap.val() || {};
+                renderManagedStudentsList();
+            });
+
+            rtdb.ref('exams').on('value', (snap) => {
+                examsMap = snap.val() || {};
+                refreshFilteredAdminCollections();
+            });
+
+            rtdb.ref('submissions').on('value', (snap) => {
+                submissionsMap = snap.val() || {};
+                refreshFilteredAdminCollections();
+            });
+        }
+
+        function syncCurrentAdminSessionWithCloud() {
+            if (!currentAdminSession?.user) return;
+            const key = encodeAccountKey(currentAdminSession.user);
+            const cloudAcc = adminsMap[key] || Object.values(adminsMap || {}).find(
+                a => a && String(a.user || '').toLowerCase() === String(currentAdminSession.user).toLowerCase()
+            );
+
+            if (!cloudAcc) {
+                showToast('Tài khoản Admin của bạn đã bị xóa khỏi hệ thống!', 'warning');
+                handleAdminLogout(true);
+                return;
+            }
+
+            if (cloudAcc.disabled) {
+                showToast('Tài khoản Admin của bạn đã bị Admin Server vô hiệu hóa!', 'warning');
+                handleAdminLogout(true);
+                return;
+            }
+
+            const updatedSession = {
+                ...currentAdminSession,
+                displayName: cloudAcc.displayName || currentAdminSession.displayName,
+                privateId: String(cloudAcc.privateId || currentAdminSession.privateId).toUpperCase(),
+                disabled: false
+            };
+            currentAdminSession = updatedSession;
+            localStorage.setItem(ADMIN_AUTH_SESSION_KEY, JSON.stringify(updatedSession));
+            applyAdminSessionUI(updatedSession);
+            refreshFilteredAdminCollections();
+        }
 
         function applyAdminAuthState(isLoggedIn) {
             const loginScreen = document.getElementById('admin-login-screen');
@@ -521,53 +981,45 @@
         }
 
         function getAllAdminAccounts() {
+            return Object.values(adminsMap || {}).filter(a => a && a.user && a.privateId);
+        }
+
+        async function writeHeartbeatOnce(username, online) {
+            if (!username) return;
+            const key = encodeAccountKey(username);
+            const hbRef = rtdb.ref(`adminHeartbeats/${key}`);
             try {
-                const custom = JSON.parse(localStorage.getItem(ADMIN_ACCOUNTS_STORE_KEY) || '[]');
-                const map = new Map();
-                if (Array.isArray(custom)) {
-                    custom.forEach(a => {
-                        if (a && a.user && a.privateId) {
-                            map.set(String(a.user).toLowerCase(), { disabled: false, ...a });
-                        }
+                if (online) {
+                    await hbRef.onDisconnect().update({
+                        status: 'offline',
+                        lastSeen: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    await hbRef.set({
+                        user: username,
+                        status: 'online',
+                        activeTab: currentAdminTab,
+                        lastSeen: Date.now()
+                    });
+                } else {
+                    await hbRef.onDisconnect().cancel();
+                    await hbRef.set({
+                        user: username,
+                        status: 'offline',
+                        activeTab: currentAdminTab,
+                        lastSeen: Date.now()
                     });
                 }
-                return Array.from(map.values());
-            } catch (_) {
-                return [];
-            }
-        }
-
-        function saveAllAdminAccounts(list) {
-            localStorage.setItem(ADMIN_ACCOUNTS_STORE_KEY, JSON.stringify(list));
-            localStorage.setItem('eduexam_sync_ping', String(Date.now()));
-        }
-
-        function saveCustomAdminAccount(accObj) {
-            const list = getAllAdminAccounts();
-            const idx = list.findIndex(a => a.user.toLowerCase() === accObj.user.toLowerCase());
-            if (idx >= 0) list[idx] = { ...list[idx], ...accObj };
-            else list.push({ disabled: false, ...accObj });
-            saveAllAdminAccounts(list);
-        }
-
-        function setAdminPresence(username, online) {
-            if (!username) return;
-            try {
-                const map = JSON.parse(localStorage.getItem(ADMIN_HEARTBEAT_STORE_KEY) || '{}') || {};
-                map[String(username).toLowerCase()] = {
-                    status: online ? 'online' : 'offline',
-                    activeTab: currentAdminTab,
-                    lastSeen: Date.now()
-                };
-                localStorage.setItem(ADMIN_HEARTBEAT_STORE_KEY, JSON.stringify(map));
-                localStorage.setItem('eduexam_sync_ping', String(Date.now()));
             } catch (_) {}
         }
 
         function startAdminHeartbeat(username) {
             stopAdminHeartbeat();
-            setAdminPresence(username, true);
-            adminHeartbeatTimer = setInterval(() => setAdminPresence(username, true), 3000);
+            writeHeartbeatOnce(username, true);
+            adminHeartbeatTimer = setInterval(() => {
+                if (currentAdminSession?.user && !currentAdminSession.disabled) {
+                    writeHeartbeatOnce(currentAdminSession.user, true);
+                }
+            }, 3000);
         }
 
         function stopAdminHeartbeat() {
@@ -601,48 +1053,67 @@
             modal.classList.remove('flex');
         }
 
-        function handleChangeAdminPassword(e) {
+        async function handleChangeAdminPassword(e) {
             e.preventDefault();
             if (!currentAdminSession?.user) return;
             const curPwd = document.getElementById('current-admin-pwd-input').value;
             const newPwd = document.getElementById('new-admin-pwd-input').value;
 
-            const allAccs = getAllAdminAccounts();
-            const target = allAccs.find(a => a.user.toLowerCase() === currentAdminSession.user.toLowerCase());
+            const target = getAllAdminAccounts().find(
+                a => String(a.user).toLowerCase() === String(currentAdminSession.user).toLowerCase()
+            );
             if (!target || target.pass !== curPwd) {
                 showToast('Mật khẩu hiện tại không đúng!', 'error');
                 return;
             }
-            target.pass = newPwd;
-            saveCustomAdminAccount(target);
-            document.getElementById('current-admin-pwd-input').value = '';
-            document.getElementById('new-admin-pwd-input').value = '';
-            closePasswordModal();
-            showToast('Đã đổi mật khẩu Admin thành công!', 'success');
+
+            const key = encodeAccountKey(target.user);
+            try {
+                await rtdb.ref(`admins/${key}/pass`).set(newPwd);
+                document.getElementById('current-admin-pwd-input').value = '';
+                document.getElementById('new-admin-pwd-input').value = '';
+                closePasswordModal();
+                showToast('Đã đổi mật khẩu Admin thành công!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi cập nhật mật khẩu trên Firebase!', 'error');
+            }
         }
 
-        function handleResetForgotAdminPassword(e) {
+        async function handleResetForgotAdminPassword(e) {
             e.preventDefault();
             const u = document.getElementById('forgot-admin-user-input').value.trim();
             const pid = document.getElementById('forgot-admin-pid-input').value.trim().toUpperCase();
+            const pin = document.getElementById('forgot-admin-pin-input').value.trim();
             const newPwd = document.getElementById('forgot-admin-new-pwd-input').value;
 
-            const allAccs = getAllAdminAccounts();
-            const target = allAccs.find(a =>
-                a.user.toLowerCase() === u.toLowerCase() &&
-                String(a.privateId).toUpperCase() === pid
+            const target = getAllAdminAccounts().find(
+                a => String(a.user).toLowerCase() === u.toLowerCase() &&
+                     String(a.privateId).toUpperCase() === pid
             );
             if (!target) {
                 showToast('Không tìm thấy tài khoản Admin khớp với ID Private này!', 'error');
                 return;
             }
-            target.pass = newPwd;
-            saveCustomAdminAccount(target);
-            document.getElementById('forgot-admin-user-input').value = '';
-            document.getElementById('forgot-admin-pid-input').value = '';
-            document.getElementById('forgot-admin-new-pwd-input').value = '';
-            closePasswordModal();
-            showToast('Đã đặt lại mật khẩu mới! Vui lòng đăng nhập lại.', 'success');
+
+            if (target.recoveryPin && String(target.recoveryPin).trim() !== pin) {
+                showToast('Mã PIN khôi phục không đúng!', 'error');
+                return;
+            }
+
+            const key = encodeAccountKey(target.user);
+            try {
+                await rtdb.ref(`admins/${key}/pass`).set(newPwd);
+                document.getElementById('forgot-admin-user-input').value = '';
+                document.getElementById('forgot-admin-pid-input').value = '';
+                document.getElementById('forgot-admin-pin-input').value = '';
+                document.getElementById('forgot-admin-new-pwd-input').value = '';
+                closePasswordModal();
+                showToast('Đã đặt lại mật khẩu mới! Vui lòng đăng nhập lại.', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi đặt lại mật khẩu trên Firebase!', 'error');
+            }
         }
 
         function applyAdminSessionUI(sessionObj) {
@@ -660,7 +1131,9 @@
             const errEl = document.getElementById('admin-login-error');
 
             const allAccounts = getAllAdminAccounts();
-            const matched = allAccounts.find(acc => acc.user.toLowerCase() === u.toLowerCase() && acc.pass === p);
+            const matched = allAccounts.find(
+                acc => String(acc.user).toLowerCase() === u.toLowerCase() && acc.pass === p
+            );
             if (!matched) {
                 errEl.textContent = 'Tài khoản chưa được Admin Server cấp hoặc sai tài khoản / mật khẩu!';
                 errEl.classList.remove('hidden');
@@ -678,19 +1151,21 @@
                 user: matched.user,
                 displayName: matched.displayName,
                 privateId: String(matched.privateId).toUpperCase(),
+                disabled: false,
                 loggedInAt: Date.now()
             };
             localStorage.setItem(ADMIN_AUTH_SESSION_KEY, JSON.stringify(sessionData));
             applyAdminSessionUI(sessionData);
             applyAdminAuthState(true);
             startAdminHeartbeat(sessionData.user);
-            refreshAllAdminData();
+            refreshFilteredAdminCollections();
             showToast(`Xin chào ${matched.displayName} (ID Private: ${sessionData.privateId})!`, 'success');
         }
 
-        function handleAdminLogout() {
-            if (currentAdminSession?.user) {
-                setAdminPresence(currentAdminSession.user, false);
+        function handleAdminLogout(skipCloudWrite = false) {
+            const activeUser = currentAdminSession?.user;
+            if (activeUser && !skipCloudWrite) {
+                writeHeartbeatOnce(activeUser, false);
             }
             stopAdminHeartbeat();
             localStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
@@ -705,17 +1180,6 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.user && parsed.privateId) {
-                        const acc = getAllAdminAccounts().find(a =>
-                            a.user.toLowerCase() === String(parsed.user).toLowerCase() &&
-                            String(a.privateId).toUpperCase() === String(parsed.privateId).toUpperCase()
-                        );
-                        if (!acc || acc.disabled) {
-                            stopAdminHeartbeat();
-                            localStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
-                            currentAdminSession = null;
-                            applyAdminAuthState(false);
-                            return false;
-                        }
                         applyAdminSessionUI(parsed);
                         applyAdminAuthState(true);
                         startAdminHeartbeat(parsed.user);
@@ -729,27 +1193,23 @@
 
         window.addEventListener('beforeunload', () => {
             if (currentAdminSession?.user) {
-                setAdminPresence(currentAdminSession.user, false);
+                writeHeartbeatOnce(currentAdminSession.user, false);
             }
         });
 
         // =========================================================================
-        // QUẢN LÝ TÀI KHOẢN HỌC SINH THEO ID PRIVATE CỦA ADMIN
+        // QUẢN LÝ TÀI KHOẢN HỌC SINH THEO ID PRIVATE CỦA ADMIN (FIREBASE)
         // =========================================================================
         function getAllIssuedStudents() {
-            try {
-                const raw = localStorage.getItem(ISSUED_STUDENTS_STORE_KEY);
-                const list = raw ? JSON.parse(raw) : [];
-                return Array.isArray(list) ? list : [];
-            } catch (_) {
-                return [];
-            }
+            return Object.values(studentsMap || {}).filter(s => s && s.user && s.adminPrivateId);
         }
 
         function getMyManagedStudents() {
             const myPid = String(currentAdminSession?.privateId || '').toUpperCase();
             if (!myPid) return [];
-            return getAllIssuedStudents().filter(s => String(s.adminPrivateId || '').toUpperCase() === myPid);
+            return getAllIssuedStudents()
+                .filter(s => String(s.adminPrivateId || '').toUpperCase() === myPid)
+                .sort((a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0));
         }
 
         function generateRandomStudentPassword() {
@@ -761,7 +1221,7 @@
             document.getElementById('new-stu-password').value = pass;
         }
 
-        function handleCreateStudentAccount(e) {
+        async function handleCreateStudentAccount(e) {
             e.preventDefault();
             const myPid = String(currentAdminSession?.privateId || '').toUpperCase();
             if (!myPid) {
@@ -778,57 +1238,78 @@
                 return;
             }
 
-            const allStudents = getAllIssuedStudents();
-            const duplicate = allStudents.some(s =>
-                String(s.user).toLowerCase() === user.toLowerCase() &&
-                String(s.adminPrivateId).toUpperCase() === myPid
+            const duplicate = getAllIssuedStudents().some(
+                s => String(s.user).toLowerCase() === user.toLowerCase() &&
+                     String(s.adminPrivateId).toUpperCase() === myPid
             );
-
             if (duplicate) {
                 showToast(`Tài khoản "${user}" đã tồn tại dưới ID Private ${myPid}!`, 'error');
                 return;
             }
 
+            const stuId = 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const stuKey = encodeStudentKey(myPid, user);
             const newRecord = {
-                id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                id: stuId,
                 fullName: fullName,
                 user: user,
                 pass: pass,
                 adminPrivateId: myPid,
+                createdByAdmin: currentAdminSession?.user || '',
                 disabled: false,
+                createdAtTs: Date.now(),
                 createdAt: new Date().toLocaleString('vi-VN')
             };
 
-            allStudents.unshift(newRecord);
-            localStorage.setItem(ISSUED_STUDENTS_STORE_KEY, JSON.stringify(allStudents));
-            localStorage.setItem('eduexam_sync_ping', String(Date.now()));
-
-            document.getElementById('new-stu-fullname').value = '';
-            document.getElementById('new-stu-username').value = '';
-            document.getElementById('new-stu-password').value = '';
-
-            renderManagedStudentsList();
-            showToast(`Đã cấp tài khoản "${user}" (ID: ${myPid}) thành công!`, 'success');
+            try {
+                await rtdb.ref(`students/${stuKey}`).set(newRecord);
+                document.getElementById('new-stu-fullname').value = '';
+                document.getElementById('new-stu-username').value = '';
+                document.getElementById('new-stu-password').value = '';
+                showToast(`Đã cấp tài khoản học sinh "${user}" (ID: ${myPid}) lên Firebase!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi cấp tài khoản học sinh trên Firebase!', 'error');
+            }
         }
 
-        function toggleDisableStudentAccount(stuId) {
-            const list = getAllIssuedStudents();
-            const item = list.find(s => s.id === stuId);
+        function findStudentFirebaseKey(stuId) {
+            for (const [key, val] of Object.entries(studentsMap || {})) {
+                if (val && val.id === stuId) return key;
+            }
+            return null;
+        }
+
+        async function toggleDisableStudentAccount(stuId) {
+            const key = findStudentFirebaseKey(stuId);
+            if (!key) return;
+            const item = studentsMap[key];
             if (!item) return;
-            item.disabled = !item.disabled;
-            localStorage.setItem(ISSUED_STUDENTS_STORE_KEY, JSON.stringify(list));
-            localStorage.setItem('eduexam_sync_ping', String(Date.now()));
-            renderManagedStudentsList();
-            showToast(item.disabled ? `Đã vô hiệu hóa học sinh "${item.user}".` : `Đã kích hoạt lại tài khoản học sinh "${item.user}".`, 'info');
+
+            const nextDisabled = !item.disabled;
+            try {
+                await rtdb.ref(`students/${key}/disabled`).set(nextDisabled);
+                showToast(
+                    nextDisabled ? `Đã vô hiệu hóa học sinh "${item.user}".` : `Đã kích hoạt lại tài khoản học sinh "${item.user}".`,
+                    'info'
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi cập nhật tài khoản học sinh trên Firebase!', 'error');
+            }
         }
 
         function deleteStudentAccount(stuId) {
-            showCustomConfirm('Xóa tài khoản học sinh', 'Bạn có chắc chắn muốn xóa tài khoản học sinh này?', () => {
-                const list = getAllIssuedStudents().filter(s => s.id !== stuId);
-                localStorage.setItem(ISSUED_STUDENTS_STORE_KEY, JSON.stringify(list));
-                localStorage.setItem('eduexam_sync_ping', String(Date.now()));
-                renderManagedStudentsList();
-                showToast('Đã xóa tài khoản học sinh.', 'info');
+            const key = findStudentFirebaseKey(stuId);
+            if (!key) return;
+            showCustomConfirm('Xóa tài khoản học sinh', 'Bạn có chắc chắn muốn xóa tài khoản học sinh này?', async () => {
+                try {
+                    await rtdb.ref(`students/${key}`).remove();
+                    showToast('Đã xóa tài khoản học sinh.', 'info');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Lỗi xóa tài khoản học sinh trên Firebase!', 'error');
+                }
             });
         }
 
@@ -874,10 +1355,10 @@
                         <button type="button" onclick="copyStudentLoginInfo('${escapeHtml(stu.user)}', '${escapeHtml(stu.pass)}', '${escapeHtml(stu.adminPrivateId)}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-xs font-semibold transition">
                             Copy
                         </button>
-                        <button type="button" onclick="toggleDisableStudentAccount('${stu.id}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${stu.disabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+                        <button type="button" onclick="toggleDisableStudentAccount('${escapeHtml(stu.id)}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${stu.disabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
                             ${stu.disabled ? 'Bật lại' : 'Vô hiệu hóa'}
                         </button>
-                        <button type="button" onclick="deleteStudentAccount('${stu.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-semibold transition">
+                        <button type="button" onclick="deleteStudentAccount('${escapeHtml(stu.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-semibold transition">
                             Xóa
                         </button>
                     </div>
@@ -886,121 +1367,75 @@
         }
 
         // =========================================================================
-        // INDEXED-DB STORAGE (DỮ LIỆU ĐỘC LẬP THEO ID PRIVATE TỪNG ADMIN)
+        // ĐỒNG BỘ KHO ĐỀ & BÀI NỘP QUA FIREBASE REALTIME DATABASE
         // =========================================================================
-        const IDB_NAME = 'EduExamVisualDB_2025';
-        const IDB_VERSION = 1;
-        const STORE_EXAMS = 'exams';
-        const STORE_SUBMISSIONS = 'submissions';
-
-        let cachedExams = [];
-        let cachedSubmissions = [];
-
-        function openExamDatabase() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains(STORE_EXAMS)) {
-                        db.createObjectStore(STORE_EXAMS, { keyPath: 'id' });
-                    }
-                    if (!db.objectStoreNames.contains(STORE_SUBMISSIONS)) {
-                        db.createObjectStore(STORE_SUBMISSIONS, { keyPath: 'id' });
-                    }
-                };
-                req.onsuccess = (e) => resolve(e.target.result);
-                req.onerror = (e) => reject(e.target.error);
-            });
-        }
-
-        async function idbGetAll(storeName) {
-            const db = await openExamDatabase();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(storeName, 'readonly');
-                const req = tx.objectStore(storeName).getAll();
-                req.onsuccess = () => resolve(req.result || []);
-                req.onerror = () => reject(req.error);
-            });
-        }
-
-        async function idbPut(storeName, item) {
-            const db = await openExamDatabase();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(storeName, 'readwrite');
-                tx.objectStore(storeName).put(item);
-                tx.oncomplete = () => {
-                    localStorage.setItem('eduexam_sync_ping', String(Date.now()));
-                    resolve(true);
-                };
-                tx.onerror = () => reject(tx.error);
-            });
-        }
-
-        async function idbDelete(storeName, id) {
-            const db = await openExamDatabase();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(storeName, 'readwrite');
-                tx.objectStore(storeName).delete(id);
-                tx.oncomplete = () => {
-                    localStorage.setItem('eduexam_sync_ping', String(Date.now()));
-                    resolve(true);
-                };
-                tx.onerror = () => reject(tx.error);
-            });
-        }
-
-        // State tạo đề hiện tại
-        let draftPages = [];
-        let draftPreviewPageIdx = 0;
-        let draftQuestions = [];
-        let selectedReviewSubmissionId = null;
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            lucide.createIcons();
-            checkAdminAuthOnLoad();
-            initDefaultDraftQuestions(10);
-            await refreshAllAdminData();
-        });
-
-        window.addEventListener('storage', async (e) => {
-            if (e.key === 'eduexam_sync_ping' || e.key === ADMIN_ACCOUNTS_STORE_KEY) {
-                checkAdminAuthOnLoad();
-                await refreshAllAdminData();
+        function syncSubmissionExamFilterOptions() {
+            const select = document.getElementById('sub-filter-exam');
+            if (!select) return;
+            const prev = select.value;
+            const optionsHtml = `<option value="">Tất cả đề thi</option>` + cachedExams.map(ex =>
+                `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.title)}</option>`
+            ).join('');
+            select.innerHTML = optionsHtml;
+            if (prev && Array.from(select.options).some(o => o.value === prev)) {
+                select.value = prev;
             }
-        });
+        }
 
-        async function refreshAllAdminData() {
-            try {
-                const myPid = String(currentAdminSession?.privateId || '').toUpperCase();
-                const allExams = await idbGetAll(STORE_EXAMS);
-                const allSubs = await idbGetAll(STORE_SUBMISSIONS);
+        function refreshFilteredAdminCollections() {
+            const myPid = String(currentAdminSession?.privateId || '').toUpperCase();
+            const allExams = Object.values(examsMap || {}).filter(Boolean);
+            const allSubs = Object.values(submissionsMap || {}).filter(Boolean);
 
-                const exams = myPid
-                    ? allExams.filter(ex => String(ex.adminPrivateId || '').toUpperCase() === myPid)
-                    : [];
-                const subs = myPid
-                    ? allSubs.filter(s => String(s.adminPrivateId || '').toUpperCase() === myPid)
-                    : [];
+            const exams = myPid
+                ? allExams.filter(ex => String(ex.adminPrivateId || '').toUpperCase() === myPid)
+                : [];
+            const subs = myPid
+                ? allSubs.filter(s => String(s.adminPrivateId || '').toUpperCase() === myPid)
+                : [];
 
-                exams.sort((a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0));
-                subs.sort((a, b) => (b.submittedAtTs || 0) - (a.submittedAtTs || 0));
+            exams.sort((a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0));
+            subs.sort((a, b) => (b.submittedAtTs || 0) - (a.submittedAtTs || 0));
 
-                cachedExams = exams;
-                cachedSubmissions = subs;
+            cachedExams = exams;
+            cachedSubmissions = subs;
 
-                document.getElementById('badge-exams-count').textContent = exams.length;
-                document.getElementById('badge-subs-count').textContent = subs.length;
+            document.getElementById('badge-exams-count').textContent = exams.length;
+            document.getElementById('badge-subs-count').textContent = subs.length;
 
-                renderManagedExamsGrid();
-                renderSubmissionsList();
-                renderManagedStudentsList();
-                if (selectedReviewSubmissionId) {
+            syncSubmissionExamFilterOptions();
+            renderManagedExamsGrid();
+            renderSubmissionsList();
+            renderManagedStudentsList();
+
+            if (selectedReviewSubmissionId) {
+                const stillExists = cachedSubmissions.some(s => s.id === selectedReviewSubmissionId);
+                if (stillExists) {
                     openSubmissionReview(selectedReviewSubmissionId, true);
+                } else {
+                    selectedReviewSubmissionId = null;
+                    document.getElementById('submission-review-panel').classList.add('hidden');
+                    document.getElementById('submission-review-placeholder').classList.remove('hidden');
                 }
-            } catch (err) {
-                console.error(err);
             }
         }
+
+        function refreshAllAdminData() {
+            refreshFilteredAdminCollections();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initDefaultDraftQuestions(10);
+            toggleScheduleInputs('draft');
+            attachAdminRealtimeListeners();
+            checkAdminAuthOnLoad();
+            scheduleBadgeTimer = setInterval(() => {
+                if (currentAdminTab === 'manage' && cachedExams.length > 0) {
+                    renderManagedExamsGrid();
+                }
+            }, 30000);
+        });
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -1042,8 +1477,8 @@
 
         function switchAdminTab(tab) {
             currentAdminTab = tab;
-            if (currentAdminSession?.user) {
-                setAdminPresence(currentAdminSession.user, true);
+            if (currentAdminSession?.user && !currentAdminSession.disabled) {
+                writeHeartbeatOnce(currentAdminSession.user, true);
             }
             ['upload', 'manage', 'submissions', 'students'].forEach(t => {
                 const sec = document.getElementById(`tab-${t}`);
@@ -1057,12 +1492,12 @@
                 }
             });
             if (tab === 'manage' || tab === 'submissions' || tab === 'students') {
-                refreshAllAdminData();
+                refreshFilteredAdminCollections();
             }
         }
 
         // =========================================================================
-        // XỬ LÝ TẢI FILE ĐỀ PDF / ẢNH (GIỮ NGUYÊN 100% HÌNH ẢNH & CÔNG THỨC)
+        // XỬ LÝ TẢI FILE ĐỀ PDF / ẢNH
         // =========================================================================
         async function handleExamFileUpload(event) {
             const files = Array.from(event.target.files || []);
@@ -1129,14 +1564,14 @@
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
                 if (onProgress) onProgress(pageNum, totalPages);
                 const page = await pdf.getPage(pageNum);
-                const viewport = page.getViewport({ scale: 1.75 });
+                const viewport = page.getViewport({ scale: 1.5 });
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
                 canvas.width = viewport.width;
                 canvas.height = viewport.height;
 
                 await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
                 pages.push({ pageNumber: pageNum, dataUrl });
             }
             return pages;
@@ -1292,12 +1727,17 @@
         }
 
         // =========================================================================
-        // LƯU & XUẤT BẢN ĐỀ CHO HỌC SINH
+        // LƯU & XUẤT BẢN ĐỀ LÊN FIREBASE REALTIME DATABASE
         // =========================================================================
         async function saveAndPublishExam() {
             const title = document.getElementById('exam-title-input').value.trim();
             const duration = parseInt(document.getElementById('exam-duration-input').value, 10) || 45;
+            const myPid = String(currentAdminSession?.privateId || '').toUpperCase();
 
+            if (!myPid) {
+                showToast('Vui lòng đăng nhập Admin trước khi xuất bản đề!', 'error');
+                return;
+            }
             if (!title) {
                 showToast('Vui lòng nhập Tên đề thi!', 'warning');
                 document.getElementById('exam-title-input').focus();
@@ -1308,12 +1748,20 @@
                 return;
             }
 
+            const schedulePayload = buildSchedulePayloadFromDraft();
+            if (schedulePayload.error) {
+                showToast(schedulePayload.error, 'warning');
+                return;
+            }
+
+            const examId = 'exam_' + Date.now();
             const examObj = {
-                id: 'exam_' + Date.now(),
+                id: examId,
                 title: title,
-                adminPrivateId: String(currentAdminSession?.privateId || '').toUpperCase(),
+                adminPrivateId: myPid,
                 createdByAdmin: currentAdminSession?.user || '',
                 durationMinutes: duration,
+                ...schedulePayload,
                 pages: draftPages,
                 questions: draftQuestions,
                 createdAtTs: Date.now(),
@@ -1321,18 +1769,17 @@
             };
 
             try {
-                await idbPut(STORE_EXAMS, examObj);
-                await refreshAllAdminData();
-                showToast('Đã lưu & xuất bản đề thi thành công! Học sinh có thể vào thi ngay.', 'success');
+                await rtdb.ref(`exams/${examId}`).set(examObj);
+                showToast('Đã lưu & xuất bản đề thi lên Firebase thành công!', 'success');
                 switchAdminTab('manage');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi lưu đề thi (dung lượng ảnh quá lớn). Hãy thử giảm số trang!', 'error');
+                showToast('Lỗi khi lưu đề thi lên Firebase (có thể ảnh quá lớn hoặc Rules chặn ghi).', 'error');
             }
         }
 
         // =========================================================================
-        // TẠO ĐỀ MẪU MINH HỌA (CÓ CÔNG THỨC TOÁN & HÌNH VẼ)
+        // TẠO ĐỀ MẪU MINH HỌA
         // =========================================================================
         function loadDemoVisualExam() {
             const canvas = document.createElement('canvas');
@@ -1410,7 +1857,7 @@
             document.getElementById('exam-duration-input').value = 15;
             document.getElementById('exam-qcount-input').value = 5;
 
-            draftPages = [{ pageNumber: 1, dataUrl: canvas.toDataURL('image/png') }];
+            draftPages = [{ pageNumber: 1, dataUrl: canvas.toDataURL('image/jpeg', 0.85) }];
             draftPreviewPageIdx = 0;
 
             draftQuestions = [
@@ -1428,7 +1875,7 @@
         }
 
         // =========================================================================
-        // TAB 2: KHO ĐỀ THI
+        // TAB 2: KHO ĐỀ THI + KHÓA / LỊCH MỞ
         // =========================================================================
         function renderManagedExamsGrid() {
             const grid = document.getElementById('admin-exams-grid');
@@ -1444,52 +1891,107 @@
                 return;
             }
 
-            grid.innerHTML = exams.map(ex => `
-                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs flex flex-col">
-                    <div class="h-44 bg-slate-100 relative overflow-hidden flex items-center justify-center border-b border-slate-100">
-                        <img src="${ex.pages[0]?.dataUrl || ''}" alt="${escapeHtml(ex.title)}" class="max-h-full max-w-full object-contain">
-                        <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold">
-                            ${ex.pages.length} trang
-                        </span>
-                    </div>
-                    <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-                        <div>
-                            <h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(ex.title)}</h3>
-                            <p class="text-xs text-slate-500 mt-1">${ex.questions.length} câu hỏi • ${ex.durationMinutes} phút</p>
-                            <p class="text-[11px] text-slate-400 mt-0.5">Đăng lúc: ${ex.createdAt}</p>
-                        </div>
-                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                            <span class="text-xs font-semibold text-emerald-600 flex items-center gap-1">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đang mở thi
+            const now = Date.now();
+            const badgeToneMap = {
+                emerald: 'text-emerald-700',
+                rose: 'text-rose-700',
+                amber: 'text-amber-700',
+                slate: 'text-slate-600'
+            };
+            const dotToneMap = {
+                emerald: 'bg-emerald-500',
+                rose: 'bg-rose-500',
+                amber: 'bg-amber-500',
+                slate: 'bg-slate-400'
+            };
+
+            grid.innerHTML = exams.map(ex => {
+                const st = getExamAccessState(ex, now);
+                return `
+                    <div class="rounded-2xl border ${ex.isLocked ? 'border-rose-200' : 'border-slate-200'} bg-white overflow-hidden shadow-xs flex flex-col">
+                        <div class="h-44 bg-slate-100 relative overflow-hidden flex items-center justify-center border-b border-slate-100">
+                            <img src="${ex.pages?.[0]?.dataUrl || ''}" alt="${escapeHtml(ex.title)}" class="max-h-full max-w-full object-contain">
+                            <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold">
+                                ${ex.pages?.length || 0} trang
                             </span>
-                            <button onclick="deletePublishedExam('${ex.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
-                                Xóa đề
-                            </button>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(ex.title)}</h3>
+                                <p class="text-xs text-slate-500 mt-1">${ex.questions?.length || 0} câu hỏi • ${ex.durationMinutes} phút</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Đăng lúc: ${escapeHtml(ex.createdAt || '')}</p>
+                            </div>
+                            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold ${badgeToneMap[st.tone] || 'text-slate-700'} flex items-center gap-1.5 truncate">
+                                        <span class="w-2 h-2 rounded-full shrink-0 ${dotToneMap[st.tone] || 'bg-slate-400'}"></span>
+                                        <span class="truncate">${escapeHtml(st.label)}</span>
+                                    </span>
+                                    <button onclick="openExamScheduleModal('${ex.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold shrink-0 transition">
+                                        Lịch mở
+                                    </button>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <button onclick="toggleQuickLockExam('${ex.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${ex.isLocked ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+                                        ${ex.isLocked ? 'Mở khóa đề' : 'Khóa đề'}
+                                    </button>
+                                    <button onclick="deletePublishedExam('${ex.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                                        Xóa đề
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function deletePublishedExam(examId) {
             showCustomConfirm('Xóa đề thi', 'Bạn có chắc chắn muốn xóa đề thi này khỏi hệ thống?', async () => {
-                await idbDelete(STORE_EXAMS, examId);
-                await refreshAllAdminData();
-                showToast('Đã xóa đề thi.', 'info');
+                try {
+                    await rtdb.ref(`exams/${examId}`).remove();
+                    showToast('Đã xóa đề thi.', 'info');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Lỗi khi xóa đề thi trên Firebase!', 'error');
+                }
             });
         }
 
         // =========================================================================
         // TAB 3: XEM BÀI LÀM HỌC SINH & VIẾT NHẬN XÉT
         // =========================================================================
+        function getFilteredSubmissions() {
+            const q = (document.getElementById('sub-filter-search')?.value || '').trim().toLowerCase();
+            const examFilter = document.getElementById('sub-filter-exam')?.value || '';
+            const fbFilter = document.getElementById('sub-filter-feedback')?.value || '';
+
+            return cachedSubmissions.filter(sub => {
+                if (examFilter && sub.examId !== examFilter) return false;
+
+                const details = Array.isArray(sub.details) ? sub.details : [];
+                const hasNote = Boolean(sub.overallComment) || details.some(d => Boolean(d?.adminComment));
+                if (fbFilter === 'reviewed' && !hasNote) return false;
+                if (fbFilter === 'unreviewed' && hasNote) return false;
+
+                if (q) {
+                    const matchName = String(sub.studentName || '').toLowerCase().includes(q);
+                    const matchUser = String(sub.studentUser || '').toLowerCase().includes(q);
+                    const matchExam = String(sub.examTitle || '').toLowerCase().includes(q);
+                    if (!matchName && !matchUser && !matchExam) return false;
+                }
+                return true;
+            });
+        }
+
         function renderSubmissionsList() {
             const container = document.getElementById('submissions-list-container');
-            const subs = cachedSubmissions;
+            const subs = getFilteredSubmissions();
 
             if (subs.length === 0) {
                 container.innerHTML = `
                     <div class="py-12 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl p-4">
-                        Chưa có học sinh nào nộp bài.<br>Mở trang <strong>student.html</strong> để làm bài và nộp thử.
+                        Không có bài làm nào khớp với bộ lọc hiện tại.
                     </div>
                 `;
                 return;
@@ -1497,7 +1999,8 @@
 
             container.innerHTML = subs.map(sub => {
                 const active = sub.id === selectedReviewSubmissionId;
-                const hasNote = Boolean(sub.overallComment) || sub.details.some(d => Boolean(d.adminComment));
+                const details = Array.isArray(sub.details) ? sub.details : [];
+                const hasNote = Boolean(sub.overallComment) || details.some(d => Boolean(d?.adminComment));
 
                 return `
                     <div onclick="openSubmissionReview('${sub.id}')" class="p-3.5 rounded-xl border cursor-pointer transition ${active ? 'border-indigo-500 bg-indigo-50/50 shadow-xs' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
@@ -1507,11 +2010,11 @@
                                 <div class="text-xs text-slate-600 line-clamp-1 mt-0.5">${escapeHtml(sub.examTitle)}</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs font-bold shrink-0">
-                                ${Number(sub.score10).toFixed(2)} đ
+                                ${Number(sub.score10 || 0).toFixed(2)} đ
                             </span>
                         </div>
                         <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
-                            <span>Đúng ${sub.correctCount}/${sub.totalQuestions} • ${sub.submittedAt}</span>
+                            <span>Đúng ${sub.correctCount || 0}/${sub.totalQuestions || 0} • ${escapeHtml(sub.submittedAt || '')}</span>
                             ${hasNote
                                 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Đã nhận xét</span>`
                                 : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">Chưa nhận xét</span>`}
@@ -1533,24 +2036,25 @@
 
             document.getElementById('rev-student-name').textContent = `Thí sinh: ${sub.studentName}`;
             document.getElementById('rev-exam-title').textContent = sub.examTitle;
-            document.getElementById('rev-meta').textContent = `Nộp bài lúc: ${sub.submittedAt} • Thời gian làm: ${Math.floor((sub.timeTakenSeconds || 0) / 60)} phút ${(sub.timeTakenSeconds || 0) % 60} giây`;
-            document.getElementById('rev-score').textContent = `${Number(sub.score10).toFixed(2)} / 10`;
+            document.getElementById('rev-meta').textContent = `Nộp bài lúc: ${sub.submittedAt || '--'} • Thời gian làm: ${Math.floor((sub.timeTakenSeconds || 0) / 60)} phút ${(sub.timeTakenSeconds || 0) % 60} giây`;
+            document.getElementById('rev-score').textContent = `${Number(sub.score10 || 0).toFixed(2)} / 10`;
 
-            document.getElementById('rev-correct-count').textContent = sub.correctCount;
-            document.getElementById('rev-wrong-count').textContent = sub.wrongCount;
-            document.getElementById('rev-unanswered-count').textContent = sub.unansweredCount;
+            document.getElementById('rev-correct-count').textContent = sub.correctCount || 0;
+            document.getElementById('rev-wrong-count').textContent = sub.wrongCount || 0;
+            document.getElementById('rev-unanswered-count').textContent = sub.unansweredCount || 0;
 
             if (!preserveInputs) {
                 document.getElementById('rev-overall-comment').value = sub.overallComment || '';
             }
 
+            const details = Array.isArray(sub.details) ? sub.details : [];
             const qListEl = document.getElementById('rev-questions-list');
-            qListEl.innerHTML = sub.details.map((item, idx) => {
+            qListEl.innerHTML = details.map((item, idx) => {
                 let statusBadge = '';
                 let rowStyle = 'border-slate-200 bg-white';
 
                 if (item.status === 'correct') {
-                    statusBadge = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đúng (+${Number(item.earned).toFixed(2)}đ)</span>`;
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đúng (+${Number(item.earned || 0).toFixed(2)}đ)</span>`;
                     rowStyle = 'border-emerald-200 bg-emerald-50/30';
                 } else if (item.status === 'wrong') {
                     statusBadge = `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">Sai (0đ)</span>`;
@@ -1565,9 +2069,9 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-slate-900">Câu ${item.number}:</span>
-                                <span>HS chọn: <strong class="${item.status === 'correct' ? 'text-emerald-700' : 'text-rose-700'}">${item.studentAnswer || '(Bỏ trống)'}</strong></span>
+                                <span>HS chọn: <strong class="${item.status === 'correct' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(item.studentAnswer || '(Bỏ trống)')}</strong></span>
                                 <span class="text-slate-400">|</span>
-                                <span>Đáp án đúng: <strong class="text-emerald-700">${item.correctAnswer}</strong></span>
+                                <span>Đáp án đúng: <strong class="text-emerald-700">${escapeHtml(item.correctAnswer)}</strong></span>
                             </div>
                             ${statusBadge}
                         </div>
@@ -1586,26 +2090,30 @@
             const sub = cachedSubmissions.find(s => s.id === selectedReviewSubmissionId);
             if (!sub) return;
 
-            sub.overallComment = document.getElementById('rev-overall-comment').value.trim();
+            const overallComment = document.getElementById('rev-overall-comment').value.trim();
+            const nextDetails = Array.isArray(sub.details) ? sub.details.map(d => ({ ...d })) : [];
 
             const commentInputs = document.querySelectorAll('.admin-q-comment-input');
             commentInputs.forEach(inp => {
                 const idx = parseInt(inp.getAttribute('data-q-idx'), 10);
-                if (!isNaN(idx) && sub.details[idx]) {
-                    sub.details[idx].adminComment = inp.value.trim();
+                if (!isNaN(idx) && nextDetails[idx]) {
+                    nextDetails[idx].adminComment = inp.value.trim();
                 }
             });
 
-            sub.hasAdminFeedback = true;
-            sub.reviewedAt = new Date().toLocaleString('vi-VN');
+            const reviewedAt = new Date().toLocaleString('vi-VN');
 
             try {
-                await idbPut(STORE_SUBMISSIONS, sub);
-                await refreshAllAdminData();
-                showToast('Đã lưu nhận xét! Học sinh có thể xem ngay ở mục Lịch sử bài làm.', 'success');
+                await rtdb.ref(`submissions/${sub.id}`).update({
+                    overallComment: overallComment,
+                    details: nextDetails,
+                    hasAdminFeedback: true,
+                    reviewedAt: reviewedAt
+                });
+                showToast('Đã lưu nhận xét lên Firebase! Học sinh có thể xem ngay ở mục Lịch sử bài làm.', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi lưu nhận xét!', 'error');
+                showToast('Lỗi khi lưu nhận xét lên Firebase!', 'error');
             }
         }
 
