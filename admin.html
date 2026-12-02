@@ -651,6 +651,7 @@
         let adminHeartbeatTimer = null;
         let scheduleBadgeTimer = null;
         let realtimeListenersAttached = false;
+        let serverTimeOffsetMs = 0;
 
         let adminsMap = {};
         let studentsMap = {};
@@ -665,6 +666,10 @@
         let draftQuestions = [];
         let selectedReviewSubmissionId = null;
         let editingScheduleExamId = null;
+
+        function getEstimatedServerNow() {
+            return Date.now() + serverTimeOffsetMs;
+        }
 
         function encodeAccountKey(username) {
             return encodeURIComponent(String(username || '').trim().toLowerCase()).replace(/\./g, '%2E');
@@ -684,37 +689,40 @@
         }
 
         // =========================================================================
-        // CHẶN MÁY ĐĂNG NHẬP SAU — GIỮ NGUYÊN MÁY ĐANG ĐĂNG NHẬP
+        // CHẶN MÁY ĐĂNG NHẬP SAU (TRANSACTION + SERVER TIMESTAMP CHỐNG LỆCH GIỜ)
         // =========================================================================
         async function acquireAdminSessionForNewLogin(username) {
             if (!username) return false;
             const key = encodeAccountKey(username);
             const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
+            const newSessId = generateSessionId();
 
             try {
-                const snap = await sessRef.once('value');
-                const existing = snap.val();
-                const now = Date.now();
+                const result = await sessRef.transaction((existing) => {
+                    const now = getEstimatedServerNow();
+                    if (
+                        existing &&
+                        existing.sessionId &&
+                        existing.sessionId !== newSessId &&
+                        (now - (Number(existing.updatedAt) || 0) < SESSION_STALE_TIMEOUT_MS)
+                    ) {
+                        // Máy khác đang giữ phiên hợp lệ -> hủy giao dịch, không ghi đè
+                        return;
+                    }
+                    return {
+                        sessionId: newSessId,
+                        user: username,
+                        updatedAt: firebase.database.ServerValue.TIMESTAMP
+                    };
+                });
 
-                // Nếu đã có máy khác đang giữ phiên và còn cập nhật trong vòng SESSION_STALE_TIMEOUT_MS -> CHẶN máy mới
-                if (
-                    existing &&
-                    existing.sessionId &&
-                    (now - (Number(existing.updatedAt) || 0) < SESSION_STALE_TIMEOUT_MS)
-                ) {
+                if (!result.committed || !result.snapshot.val() || result.snapshot.val().sessionId !== newSessId) {
                     return false;
                 }
 
-                const newSessId = generateSessionId();
                 currentAdminSessionId = newSessId;
                 localStorage.setItem(ADMIN_SESSION_ID_KEY, newSessId);
-
                 await sessRef.onDisconnect().remove();
-                await sessRef.set({
-                    sessionId: newSessId,
-                    user: username,
-                    updatedAt: now
-                });
                 return true;
             } catch (err) {
                 console.error('Lỗi kiểm tra phiên đăng nhập Admin:', err);
@@ -728,33 +736,33 @@
             const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
 
             try {
-                const snap = await sessRef.once('value');
-                const existing = snap.val();
-                const now = Date.now();
+                const result = await sessRef.transaction((existing) => {
+                    const now = getEstimatedServerNow();
+                    if (existing && existing.sessionId === savedSessId) {
+                        return {
+                            ...existing,
+                            updatedAt: firebase.database.ServerValue.TIMESTAMP
+                        };
+                    }
+                    if (!existing || !existing.sessionId || (now - (Number(existing.updatedAt) || 0) >= SESSION_STALE_TIMEOUT_MS)) {
+                        return {
+                            sessionId: savedSessId,
+                            user: username,
+                            updatedAt: firebase.database.ServerValue.TIMESTAMP
+                        };
+                    }
+                    // Máy khác đang giữ phiên hợp lệ -> abort
+                    return;
+                });
 
-                // Phiên trên RTDB thuộc chính thiết bị này
-                if (existing && existing.sessionId === savedSessId) {
-                    currentAdminSessionId = savedSessId;
-                    await sessRef.onDisconnect().remove();
-                    await sessRef.update({ updatedAt: now });
-                    return true;
+                if (!result.committed || !result.snapshot.val() || result.snapshot.val().sessionId !== savedSessId) {
+                    return false;
                 }
 
-                // Nếu chưa có phiên trên RTDB (hoặc phiên cũ đã quá hạn) thì lấy lại cho thiết bị này
-                if (!existing || !existing.sessionId || (now - (Number(existing.updatedAt) || 0) >= SESSION_STALE_TIMEOUT_MS)) {
-                    currentAdminSessionId = savedSessId;
-                    localStorage.setItem(ADMIN_SESSION_ID_KEY, savedSessId);
-                    await sessRef.onDisconnect().remove();
-                    await sessRef.set({
-                        sessionId: savedSessId,
-                        user: username,
-                        updatedAt: now
-                    });
-                    return true;
-                }
-
-                // Máy khác đang đăng nhập hợp lệ -> không đụng vào phiên của máy đó, chỉ ẩn phiên cũ ở máy này
-                return false;
+                currentAdminSessionId = savedSessId;
+                localStorage.setItem(ADMIN_SESSION_ID_KEY, savedSessId);
+                await sessRef.onDisconnect().remove();
+                return true;
             } catch (err) {
                 console.error('Lỗi khôi phục phiên Admin:', err);
                 return false;
@@ -771,11 +779,12 @@
             const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
             try {
                 await sessRef.onDisconnect().cancel();
-                const snap = await sessRef.once('value');
-                const val = snap.val();
-                if (val && val.sessionId === sessId) {
-                    await sessRef.remove();
-                }
+                await sessRef.transaction((existing) => {
+                    if (existing && existing.sessionId === sessId) {
+                        return null;
+                    }
+                    return;
+                });
             } catch (_) {}
         }
 
@@ -1012,6 +1021,10 @@
             if (realtimeListenersAttached) return;
             realtimeListenersAttached = true;
 
+            rtdb.ref('.info/serverTimeOffset').on('value', (snap) => {
+                serverTimeOffsetMs = Number(snap.val()) || 0;
+            });
+
             rtdb.ref('.info/connected').on('value', (snap) => {
                 updateAdminConnectionBadge(Boolean(snap.val()));
                 if (snap.val() && currentAdminSession?.user && !currentAdminSession.disabled && currentAdminSessionId) {
@@ -1094,15 +1107,23 @@
             if (!username) return;
             const key = encodeAccountKey(username);
             const hbRef = rtdb.ref(`adminHeartbeats/${key}`);
-            const now = Date.now();
             try {
                 if (online && currentAdminSessionId) {
                     const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
                     const sessSnap = await sessRef.once('value');
                     const sessVal = sessSnap.val();
-                    if (sessVal && sessVal.sessionId === currentAdminSessionId) {
+                    if (sessVal && sessVal.sessionId && sessVal.sessionId !== currentAdminSessionId) {
+                        showToast('Tài khoản này đang được sử dụng trên thiết bị khác!', 'warning');
+                        handleAdminLogout(true);
+                        return;
+                    }
+                    if (!sessVal || sessVal.sessionId === currentAdminSessionId) {
                         await sessRef.onDisconnect().remove();
-                        await sessRef.update({ updatedAt: now });
+                        await sessRef.set({
+                            sessionId: currentAdminSessionId,
+                            user: username,
+                            updatedAt: firebase.database.ServerValue.TIMESTAMP
+                        });
                     }
                     await hbRef.onDisconnect().update({
                         status: 'offline',
@@ -1112,7 +1133,7 @@
                         user: username,
                         status: 'online',
                         activeTab: currentAdminTab,
-                        lastSeen: now
+                        lastSeen: firebase.database.ServerValue.TIMESTAMP
                     });
                 } else {
                     await hbRef.onDisconnect().cancel();
@@ -1120,7 +1141,7 @@
                         user: username,
                         status: 'offline',
                         activeTab: currentAdminTab,
-                        lastSeen: now
+                        lastSeen: firebase.database.ServerValue.TIMESTAMP
                     });
                 }
             } catch (_) {}
