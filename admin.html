@@ -89,7 +89,7 @@
             </form>
 
             <div class="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-500">
-                <span>Chỉ tài khoản Admin được cấp từ Admin Server mới có thể đăng nhập (mỗi tài khoản chỉ đăng nhập được trên 1 thiết bị).</span>
+                <span>Chỉ tài khoản Admin được cấp từ Admin Server mới có thể đăng nhập (mỗi tài khoản chỉ đăng nhập được trên 1 thiết bị tại một thời điểm).</span>
             </div>
         </div>
     </div>
@@ -643,7 +643,6 @@
 
         const ADMIN_AUTH_SESSION_KEY = 'eduexam_admin_auth_v1';
         const ADMIN_SESSION_ID_KEY = 'eduexam_admin_session_id_v1';
-        // Nếu quá 25 giây không nhận được tín hiệu mới (ví dụ tắt nóng máy / rớt mạng), coi phiên cũ đã hết hạn để tránh khóa vĩnh viễn
         const SESSION_STALE_TIMEOUT_MS = 25000;
 
         let currentAdminSession = null;
@@ -652,9 +651,6 @@
         let adminHeartbeatTimer = null;
         let scheduleBadgeTimer = null;
         let realtimeListenersAttached = false;
-
-        let adminSessionWatcherRef = null;
-        let adminSessionWatcherCb = null;
 
         let adminsMap = {};
         let studentsMap = {};
@@ -688,66 +684,85 @@
         }
 
         // =========================================================================
-        // QUẢN LÝ PHIÊN ĐĂNG NHẬP DUY NHẤT (CHẶN MÁY THỨ 2 ĐĂNG NHẬP)
+        // CHẶN MÁY ĐĂNG NHẬP SAU — GIỮ NGUYÊN MÁY ĐANG ĐĂNG NHẬP
         // =========================================================================
-        function stopWatchingAdminSession() {
-            if (adminSessionWatcherRef && adminSessionWatcherCb) {
-                adminSessionWatcherRef.off('value', adminSessionWatcherCb);
-            }
-            adminSessionWatcherRef = null;
-            adminSessionWatcherCb = null;
-        }
-
-        async function claimAndWatchAdminSession(username, existingSessionId = null) {
+        async function acquireAdminSessionForNewLogin(username) {
             if (!username) return false;
-            stopWatchingAdminSession();
-
             const key = encodeAccountKey(username);
             const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
-            const sessId = existingSessionId || generateSessionId();
 
             try {
                 const snap = await sessRef.once('value');
                 const existing = snap.val();
                 const now = Date.now();
-                const isActiveElsewhere = existing &&
-                    existing.sessionId &&
-                    existing.sessionId !== sessId &&
-                    (now - (Number(existing.updatedAt) || 0) < SESSION_STALE_TIMEOUT_MS);
 
-                if (isActiveElsewhere) {
+                // Nếu đã có máy khác đang giữ phiên và còn cập nhật trong vòng SESSION_STALE_TIMEOUT_MS -> CHẶN máy mới
+                if (
+                    existing &&
+                    existing.sessionId &&
+                    (now - (Number(existing.updatedAt) || 0) < SESSION_STALE_TIMEOUT_MS)
+                ) {
                     return false;
                 }
 
-                currentAdminSessionId = sessId;
-                localStorage.setItem(ADMIN_SESSION_ID_KEY, sessId);
+                const newSessId = generateSessionId();
+                currentAdminSessionId = newSessId;
+                localStorage.setItem(ADMIN_SESSION_ID_KEY, newSessId);
 
                 await sessRef.onDisconnect().remove();
                 await sessRef.set({
-                    sessionId: sessId,
+                    sessionId: newSessId,
                     user: username,
                     updatedAt: now
                 });
-
-                adminSessionWatcherRef = sessRef;
-                adminSessionWatcherCb = (s) => {
-                    const val = s.val();
-                    if (val && val.sessionId && val.sessionId !== currentAdminSessionId) {
-                        showToast('Phiên làm việc không hợp lệ do phát hiện xung đột đăng nhập!', 'warning');
-                        handleAdminLogout(true);
-                    }
-                };
-                sessRef.on('value', adminSessionWatcherCb);
                 return true;
             } catch (err) {
-                console.error('Lỗi kiểm tra phiên Admin:', err);
+                console.error('Lỗi kiểm tra phiên đăng nhập Admin:', err);
+                return false;
+            }
+        }
+
+        async function resumeAdminSessionIfOwned(username, savedSessId) {
+            if (!username || !savedSessId) return false;
+            const key = encodeAccountKey(username);
+            const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
+
+            try {
+                const snap = await sessRef.once('value');
+                const existing = snap.val();
+                const now = Date.now();
+
+                // Phiên trên RTDB thuộc chính thiết bị này
+                if (existing && existing.sessionId === savedSessId) {
+                    currentAdminSessionId = savedSessId;
+                    await sessRef.onDisconnect().remove();
+                    await sessRef.update({ updatedAt: now });
+                    return true;
+                }
+
+                // Nếu chưa có phiên trên RTDB (hoặc phiên cũ đã quá hạn) thì lấy lại cho thiết bị này
+                if (!existing || !existing.sessionId || (now - (Number(existing.updatedAt) || 0) >= SESSION_STALE_TIMEOUT_MS)) {
+                    currentAdminSessionId = savedSessId;
+                    localStorage.setItem(ADMIN_SESSION_ID_KEY, savedSessId);
+                    await sessRef.onDisconnect().remove();
+                    await sessRef.set({
+                        sessionId: savedSessId,
+                        user: username,
+                        updatedAt: now
+                    });
+                    return true;
+                }
+
+                // Máy khác đang đăng nhập hợp lệ -> không đụng vào phiên của máy đó, chỉ ẩn phiên cũ ở máy này
+                return false;
+            } catch (err) {
+                console.error('Lỗi khôi phục phiên Admin:', err);
                 return false;
             }
         }
 
         async function releaseAdminSessionIfOwner(username) {
             const sessId = currentAdminSessionId || localStorage.getItem(ADMIN_SESSION_ID_KEY);
-            stopWatchingAdminSession();
             currentAdminSessionId = null;
             localStorage.removeItem(ADMIN_SESSION_ID_KEY);
 
@@ -999,7 +1014,7 @@
 
             rtdb.ref('.info/connected').on('value', (snap) => {
                 updateAdminConnectionBadge(Boolean(snap.val()));
-                if (snap.val() && currentAdminSession?.user && !currentAdminSession.disabled) {
+                if (snap.val() && currentAdminSession?.user && !currentAdminSession.disabled && currentAdminSessionId) {
                     writeHeartbeatOnce(currentAdminSession.user, true);
                 }
             });
@@ -1081,7 +1096,14 @@
             const hbRef = rtdb.ref(`adminHeartbeats/${key}`);
             const now = Date.now();
             try {
-                if (online) {
+                if (online && currentAdminSessionId) {
+                    const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
+                    const sessSnap = await sessRef.once('value');
+                    const sessVal = sessSnap.val();
+                    if (sessVal && sessVal.sessionId === currentAdminSessionId) {
+                        await sessRef.onDisconnect().remove();
+                        await sessRef.update({ updatedAt: now });
+                    }
                     await hbRef.onDisconnect().update({
                         status: 'offline',
                         lastSeen: firebase.database.ServerValue.TIMESTAMP
@@ -1092,9 +1114,6 @@
                         activeTab: currentAdminTab,
                         lastSeen: now
                     });
-                    if (currentAdminSessionId) {
-                        await rtdb.ref(`activeSessions/admins/${key}/updatedAt`).set(now);
-                    }
                 } else {
                     await hbRef.onDisconnect().cancel();
                     await hbRef.set({
@@ -1111,7 +1130,7 @@
             stopAdminHeartbeat();
             writeHeartbeatOnce(username, true);
             adminHeartbeatTimer = setInterval(() => {
-                if (currentAdminSession?.user && !currentAdminSession.disabled) {
+                if (currentAdminSession?.user && !currentAdminSession.disabled && currentAdminSessionId) {
                     writeHeartbeatOnce(currentAdminSession.user, true);
                 }
             }, 3000);
@@ -1243,15 +1262,15 @@
             }
 
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Đang kiểm tra phiên đăng nhập...';
+            submitBtn.textContent = 'Đang kiểm tra trạng thái đăng nhập...';
 
-            const claimed = await claimAndWatchAdminSession(matched.user, null);
+            const allowed = await acquireAdminSessionForNewLogin(matched.user);
 
             submitBtn.disabled = false;
             submitBtn.textContent = 'Đăng nhập trang Admin';
 
-            if (!claimed) {
-                errEl.textContent = 'Tài khoản Admin này đang được đăng nhập trên một thiết bị khác! Vui lòng đăng xuất khỏi thiết bị đó trước.';
+            if (!allowed) {
+                errEl.textContent = 'Tài khoản này đang được đăng nhập trên thiết bị khác! Không thể đăng nhập thêm máy mới.';
                 errEl.classList.remove('hidden');
                 return;
             }
@@ -1292,7 +1311,7 @@
                 if (raw && savedSessId) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.user && parsed.privateId) {
-                        const ok = await claimAndWatchAdminSession(parsed.user, savedSessId);
+                        const ok = await resumeAdminSessionIfOwned(parsed.user, savedSessId);
                         if (ok) {
                             applyAdminSessionUI(parsed);
                             applyAdminAuthState(true);
@@ -1303,7 +1322,7 @@
                             localStorage.removeItem(ADMIN_SESSION_ID_KEY);
                             const errEl = document.getElementById('admin-login-error');
                             if (errEl) {
-                                errEl.textContent = 'Tài khoản Admin này đang được sử dụng trên thiết bị khác.';
+                                errEl.textContent = 'Tài khoản này đang được sử dụng trên thiết bị khác.';
                                 errEl.classList.remove('hidden');
                             }
                         }
@@ -1315,7 +1334,7 @@
         }
 
         window.addEventListener('beforeunload', () => {
-            if (currentAdminSession?.user) {
+            if (currentAdminSession?.user && currentAdminSessionId) {
                 writeHeartbeatOnce(currentAdminSession.user, false);
                 releaseAdminSessionIfOwner(currentAdminSession.user);
             }
@@ -1601,7 +1620,7 @@
 
         function switchAdminTab(tab) {
             currentAdminTab = tab;
-            if (currentAdminSession?.user && !currentAdminSession.disabled) {
+            if (currentAdminSession?.user && !currentAdminSession.disabled && currentAdminSessionId) {
                 writeHeartbeatOnce(currentAdminSession.user, true);
             }
             ['upload', 'manage', 'submissions', 'students'].forEach(t => {
