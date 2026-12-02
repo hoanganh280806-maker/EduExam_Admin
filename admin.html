@@ -16,7 +16,7 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- PDF.js (Chuyển đổi file PDF thành ảnh sắc nét để không bao giờ mất công thức/hình vẽ) -->
+    <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
     <!-- Firebase Compat SDK (Realtime Database) -->
@@ -83,13 +83,13 @@
 
                 <p id="admin-login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
 
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
+                <button type="submit" id="admin-login-submit-btn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
                     Đăng nhập trang Admin
                 </button>
             </form>
 
             <div class="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-500">
-                <span>Chỉ tài khoản Admin được cấp từ Admin Server mới có thể đăng nhập.</span>
+                <span>Chỉ tài khoản Admin được cấp từ Admin Server mới có thể đăng nhập (mỗi tài khoản chỉ đăng nhập được trên 1 thiết bị).</span>
             </div>
         </div>
     </div>
@@ -642,12 +642,19 @@
         const rtdb = firebase.database();
 
         const ADMIN_AUTH_SESSION_KEY = 'eduexam_admin_auth_v1';
+        const ADMIN_SESSION_ID_KEY = 'eduexam_admin_session_id_v1';
+        // Nếu quá 25 giây không nhận được tín hiệu mới (ví dụ tắt nóng máy / rớt mạng), coi phiên cũ đã hết hạn để tránh khóa vĩnh viễn
+        const SESSION_STALE_TIMEOUT_MS = 25000;
 
         let currentAdminSession = null;
+        let currentAdminSessionId = null;
         let currentAdminTab = 'upload';
         let adminHeartbeatTimer = null;
         let scheduleBadgeTimer = null;
         let realtimeListenersAttached = false;
+
+        let adminSessionWatcherRef = null;
+        let adminSessionWatcherCb = null;
 
         let adminsMap = {};
         let studentsMap = {};
@@ -671,6 +678,90 @@
             const pid = String(adminPrivateId || '').trim().toUpperCase();
             const u = String(username || '').trim().toLowerCase();
             return `${encodeAccountKey(pid)}__${encodeAccountKey(u)}`;
+        }
+
+        function generateSessionId() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+            return 'adm_sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+        }
+
+        // =========================================================================
+        // QUẢN LÝ PHIÊN ĐĂNG NHẬP DUY NHẤT (CHẶN MÁY THỨ 2 ĐĂNG NHẬP)
+        // =========================================================================
+        function stopWatchingAdminSession() {
+            if (adminSessionWatcherRef && adminSessionWatcherCb) {
+                adminSessionWatcherRef.off('value', adminSessionWatcherCb);
+            }
+            adminSessionWatcherRef = null;
+            adminSessionWatcherCb = null;
+        }
+
+        async function claimAndWatchAdminSession(username, existingSessionId = null) {
+            if (!username) return false;
+            stopWatchingAdminSession();
+
+            const key = encodeAccountKey(username);
+            const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
+            const sessId = existingSessionId || generateSessionId();
+
+            try {
+                const snap = await sessRef.once('value');
+                const existing = snap.val();
+                const now = Date.now();
+                const isActiveElsewhere = existing &&
+                    existing.sessionId &&
+                    existing.sessionId !== sessId &&
+                    (now - (Number(existing.updatedAt) || 0) < SESSION_STALE_TIMEOUT_MS);
+
+                if (isActiveElsewhere) {
+                    return false;
+                }
+
+                currentAdminSessionId = sessId;
+                localStorage.setItem(ADMIN_SESSION_ID_KEY, sessId);
+
+                await sessRef.onDisconnect().remove();
+                await sessRef.set({
+                    sessionId: sessId,
+                    user: username,
+                    updatedAt: now
+                });
+
+                adminSessionWatcherRef = sessRef;
+                adminSessionWatcherCb = (s) => {
+                    const val = s.val();
+                    if (val && val.sessionId && val.sessionId !== currentAdminSessionId) {
+                        showToast('Phiên làm việc không hợp lệ do phát hiện xung đột đăng nhập!', 'warning');
+                        handleAdminLogout(true);
+                    }
+                };
+                sessRef.on('value', adminSessionWatcherCb);
+                return true;
+            } catch (err) {
+                console.error('Lỗi kiểm tra phiên Admin:', err);
+                return false;
+            }
+        }
+
+        async function releaseAdminSessionIfOwner(username) {
+            const sessId = currentAdminSessionId || localStorage.getItem(ADMIN_SESSION_ID_KEY);
+            stopWatchingAdminSession();
+            currentAdminSessionId = null;
+            localStorage.removeItem(ADMIN_SESSION_ID_KEY);
+
+            if (!username || !sessId) return;
+            const key = encodeAccountKey(username);
+            const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
+            try {
+                await sessRef.onDisconnect().cancel();
+                const snap = await sessRef.once('value');
+                const val = snap.val();
+                if (val && val.sessionId === sessId) {
+                    await sessRef.remove();
+                }
+            } catch (_) {}
         }
 
         // =========================================================================
@@ -988,6 +1079,7 @@
             if (!username) return;
             const key = encodeAccountKey(username);
             const hbRef = rtdb.ref(`adminHeartbeats/${key}`);
+            const now = Date.now();
             try {
                 if (online) {
                     await hbRef.onDisconnect().update({
@@ -998,15 +1090,18 @@
                         user: username,
                         status: 'online',
                         activeTab: currentAdminTab,
-                        lastSeen: Date.now()
+                        lastSeen: now
                     });
+                    if (currentAdminSessionId) {
+                        await rtdb.ref(`activeSessions/admins/${key}/updatedAt`).set(now);
+                    }
                 } else {
                     await hbRef.onDisconnect().cancel();
                     await hbRef.set({
                         user: username,
                         status: 'offline',
                         activeTab: currentAdminTab,
-                        lastSeen: Date.now()
+                        lastSeen: now
                     });
                 }
             } catch (_) {}
@@ -1124,11 +1219,12 @@
             if (formPidLabel) formPidLabel.textContent = sessionObj.privateId;
         }
 
-        function handleAdminLogin(e) {
+        async function handleAdminLogin(e) {
             e.preventDefault();
             const u = document.getElementById('admin-username-input').value.trim();
             const p = document.getElementById('admin-password-input').value;
             const errEl = document.getElementById('admin-login-error');
+            const submitBtn = document.getElementById('admin-login-submit-btn');
 
             const allAccounts = getAllAdminAccounts();
             const matched = allAccounts.find(
@@ -1142,6 +1238,20 @@
 
             if (matched.disabled) {
                 errEl.textContent = 'Tài khoản Admin này đã bị Admin Server vô hiệu hóa!';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Đang kiểm tra phiên đăng nhập...';
+
+            const claimed = await claimAndWatchAdminSession(matched.user, null);
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Đăng nhập trang Admin';
+
+            if (!claimed) {
+                errEl.textContent = 'Tài khoản Admin này đang được đăng nhập trên một thiết bị khác! Vui lòng đăng xuất khỏi thiết bị đó trước.';
                 errEl.classList.remove('hidden');
                 return;
             }
@@ -1162,11 +1272,12 @@
             showToast(`Xin chào ${matched.displayName} (ID Private: ${sessionData.privateId})!`, 'success');
         }
 
-        function handleAdminLogout(skipCloudWrite = false) {
+        async function handleAdminLogout(skipCloudWrite = false) {
             const activeUser = currentAdminSession?.user;
             if (activeUser && !skipCloudWrite) {
-                writeHeartbeatOnce(activeUser, false);
+                await writeHeartbeatOnce(activeUser, false);
             }
+            await releaseAdminSessionIfOwner(activeUser);
             stopAdminHeartbeat();
             localStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
             currentAdminSession = null;
@@ -1174,16 +1285,28 @@
             applyAdminAuthState(false);
         }
 
-        function checkAdminAuthOnLoad() {
+        async function checkAdminAuthOnLoad() {
             try {
                 const raw = localStorage.getItem(ADMIN_AUTH_SESSION_KEY);
-                if (raw) {
+                const savedSessId = localStorage.getItem(ADMIN_SESSION_ID_KEY);
+                if (raw && savedSessId) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.user && parsed.privateId) {
-                        applyAdminSessionUI(parsed);
-                        applyAdminAuthState(true);
-                        startAdminHeartbeat(parsed.user);
-                        return true;
+                        const ok = await claimAndWatchAdminSession(parsed.user, savedSessId);
+                        if (ok) {
+                            applyAdminSessionUI(parsed);
+                            applyAdminAuthState(true);
+                            startAdminHeartbeat(parsed.user);
+                            return true;
+                        } else {
+                            localStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
+                            localStorage.removeItem(ADMIN_SESSION_ID_KEY);
+                            const errEl = document.getElementById('admin-login-error');
+                            if (errEl) {
+                                errEl.textContent = 'Tài khoản Admin này đang được sử dụng trên thiết bị khác.';
+                                errEl.classList.remove('hidden');
+                            }
+                        }
                     }
                 }
             } catch (_) {}
@@ -1194,6 +1317,7 @@
         window.addEventListener('beforeunload', () => {
             if (currentAdminSession?.user) {
                 writeHeartbeatOnce(currentAdminSession.user, false);
+                releaseAdminSessionIfOwner(currentAdminSession.user);
             }
         });
 
