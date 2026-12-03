@@ -19,6 +19,9 @@
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
+    <!-- Tesseract.js (OCR đọc chữ trên trình duyệt) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
     <!-- Firebase Compat SDK (Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -217,7 +220,7 @@
                             <span id="header-admin-private-id-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-mono font-bold">ID: ---</span>
                             <span id="admin-rtdb-status-badge" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Realtime</span>
                         </div>
-                        <p class="text-xs text-slate-500 hidden xl:block truncate">Đăng đề gốc giữ nguyên hình ảnh & công thức • Chấm & nhận xét bài làm</p>
+                        <p class="text-xs text-slate-500 hidden xl:block truncate">Tự đọc đề & tách ý Đúng/Sai • Chấm & nhận xét bài làm</p>
                     </div>
                 </div>
 
@@ -284,20 +287,26 @@
         <!-- Main Content -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-            <!-- TAB 1: TẢI FILE ĐỀ GỐC & THIẾT LẬP ĐÁP ÁN -->
+            <!-- TAB 1: TẢI FILE ĐỀ GỐC & TỰ ĐỌC ĐỀ LÊN PHIẾU TRẢ LỜI -->
             <section id="tab-upload" class="fade-in space-y-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                         <div>
-                            <h2 class="text-xl font-bold text-slate-900">Tạo Đề Thi Mới Từ File Gốc</h2>
+                            <h2 class="text-xl font-bold text-slate-900">Tạo Đề Thi & Tự Đọc Câu Hỏi / Ý Đúng-Sai</h2>
                             <p class="text-sm text-slate-500 mt-1">
-                                Tải lên file <strong>PDF</strong> hoặc <strong>Ảnh (PNG, JPG)</strong>. Hệ thống giữ nguyên 100% công thức Toán/Lý/Hóa, hình vẽ và định dạng gốc.
+                                Tải lên file <strong>PDF</strong> hoặc <strong>Ảnh (PNG, JPG)</strong>. Hệ thống tự đọc chữ đề thi, đếm số câu và gắn <strong>Đúng/Sai theo từng ý</strong> vào phiếu trả lời.
                             </p>
                         </div>
-                        <button onclick="loadDemoVisualExam()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
-                            <span>Tạo đề mẫu minh họa</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="scanAllDraftPagesAndBuildSheet()" id="ocr-scan-all-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                                <i data-lucide="scan-text" class="w-4 h-4"></i>
+                                <span>Tự đọc đề & Lên phiếu</span>
+                            </button>
+                            <button type="button" onclick="loadDemoVisualExam()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+                                <span>Tạo đề mẫu minh họa</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5">
@@ -310,7 +319,7 @@
                             <input type="number" id="exam-duration-input" value="45" min="1" max="300" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                         </div>
                         <div class="md:col-span-3">
-                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tổng số câu hỏi</label>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Số câu trên phiếu</label>
                             <div class="flex items-center gap-2">
                                 <input type="number" id="exam-qcount-input" value="10" min="1" max="120" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-bold text-indigo-700 focus:outline-none">
                                 <button type="button" onclick="applyQuestionCount()" class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0 transition">
@@ -372,15 +381,16 @@
                                 <i data-lucide="file-up" class="w-6 h-6"></i>
                             </div>
                             <p class="text-sm font-semibold text-slate-800">Nhấn để chọn file PDF đề thi hoặc chọn các ảnh trang đề</p>
-                            <p class="text-xs text-slate-500 mt-1">Hỗ trợ PDF nhiều trang (tự động render thành ảnh độ phân giải cao) hoặc chọn nhiều file ảnh cùng lúc</p>
+                            <p class="text-xs text-slate-500 mt-1">Khi tải lên, hệ thống tự động đọc chữ đề để đếm câu và nhận diện ý Đúng/Sai trên phiếu trả lời</p>
                             <div id="upload-progress-text" class="hidden mt-3 text-xs font-semibold text-indigo-600"></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Cột trái: Xem trước trang đề + Văn bản OCR đọc được -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
                                 <span>Xem trước trang đề (<span id="preview-pages-count">0</span> trang)</span>
@@ -396,35 +406,60 @@
                             </div>
                         </div>
 
-                        <div id="admin-preview-box" class="bg-slate-100 rounded-xl border border-slate-200 min-h-[380px] max-h-[540px] overflow-auto flex items-center justify-center p-2">
-                            <p class="text-xs text-slate-400 text-center px-6">Chưa có trang đề nào. Hãy tải file PDF hoặc ảnh ở phía trên để xem trước.</p>
+                        <div id="admin-preview-box" class="bg-slate-100 rounded-xl border border-slate-200 min-h-[340px] max-h-[460px] overflow-auto flex items-center justify-center p-2">
+                            <p class="text-xs text-slate-400 text-center px-6">Chưa có trang đề nào. Hãy tải file PDF hoặc ảnh ở phía trên để xem trước và tự đọc đề.</p>
+                        </div>
+
+                        <!-- Vùng chữ OCR đã đọc từ đề -->
+                        <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                    <span>Chữ đọc được từ đề (OCR)</span>
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="scanCurrentDraftPageOnly()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-[11px] font-semibold transition">
+                                        Đọc trang này
+                                    </button>
+                                    <button type="button" onclick="rebuildSheetFromOcrText()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">
+                                        Cập nhật phiếu từ chữ
+                                    </button>
+                                </div>
+                            </div>
+                            <textarea id="ocr-extracted-text" rows="5" oninput="draftOcrText = this.value" placeholder="Nội dung chữ đọc từ đề thi sẽ hiện tại đây. Bạn có thể sửa lại chữ rồi bấm 'Cập nhật phiếu từ chữ' nếu OCR đọc thiếu câu hoặc thiếu ý Đúng/Sai." class="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-lg p-2.5 text-xs text-slate-700 font-mono leading-relaxed focus:outline-none"></textarea>
                         </div>
                     </div>
 
+                    <!-- Cột phải: Phiếu trả lời & Đáp án (Tự hiện đủ số câu + tách ý Đúng/Sai) -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
-                                <h3 class="font-bold text-slate-900 text-base">Bảng thiết lập đáp án từng câu</h3>
-                                <p class="text-xs text-slate-500">Hệ thống tự chia đều thang điểm 10 (<span id="points-per-question-hint" class="font-bold text-indigo-600">1.00 điểm / câu</span>)</p>
+                                <h3 class="font-bold text-slate-900 text-base">Phiếu trả lời & Thiết lập đáp án</h3>
+                                <p class="text-xs text-slate-500">
+                                    Tự động tính điểm theo từng mục chấm (<span id="points-per-question-hint" class="font-bold text-indigo-600">1.00 điểm / mục</span>)
+                                </p>
                             </div>
 
                             <div class="flex items-center gap-2">
+                                <button type="button" onclick="addManualQuestion()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">
+                                    + Thêm câu
+                                </button>
                                 <button type="button" onclick="openBulkAnswerBox()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-                                    Nhập chuỗi đáp án nhanh
+                                    Nhập đáp án nhanh
                                 </button>
                             </div>
                         </div>
 
                         <div id="bulk-answer-panel" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 space-y-2">
-                            <label class="block text-xs font-bold text-indigo-900">Dán chuỗi đáp án theo thứ tự câu 1 → N (cách nhau bởi dấu cách, dấu phẩy hoặc viết liền):</label>
+                            <label class="block text-xs font-bold text-indigo-900">Dán chuỗi đáp án theo thứ tự câu / ý Đúng-Sai (VD: A B C D | a:Đúng b:Sai c:Đúng d:Sai):</label>
                             <div class="flex gap-2">
-                                <input type="text" id="bulk-answer-input" placeholder="VD: A B C D A Đúng Sai B C D" class="flex-1 bg-white border border-indigo-300 rounded-lg px-3 py-1.5 text-sm font-mono">
+                                <input type="text" id="bulk-answer-input" placeholder="VD: A B C D Đúng Sai Đúng Sai" class="flex-1 bg-white border border-indigo-300 rounded-lg px-3 py-1.5 text-sm font-mono">
                                 <button type="button" onclick="applyBulkAnswers()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Điền tự động</button>
                                 <button type="button" onclick="document.getElementById('bulk-answer-panel').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:bg-white text-xs">Đóng</button>
                             </div>
                         </div>
 
-                        <div id="admin-answer-key-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+                        <div id="admin-answer-key-list" class="space-y-3 max-h-[580px] overflow-y-auto pr-1"></div>
 
                         <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
                             <button type="button" onclick="saveAndPublishExam()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
@@ -526,11 +561,11 @@
 
                             <div class="grid grid-cols-3 gap-3 text-center">
                                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                                    <div class="text-xs text-emerald-700 font-medium">Câu đúng</div>
+                                    <div class="text-xs text-emerald-700 font-medium">Mục / Câu đúng</div>
                                     <div id="rev-correct-count" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</div>
                                 </div>
                                 <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
-                                    <div class="text-xs text-rose-700 font-medium">Câu sai</div>
+                                    <div class="text-xs text-rose-700 font-medium">Mục / Câu sai</div>
                                     <div id="rev-wrong-count" class="text-xl font-extrabold text-rose-700 mt-0.5">0</div>
                                 </div>
                                 <div class="bg-slate-100 border border-slate-200 rounded-xl p-3">
@@ -546,7 +581,7 @@
 
                             <div class="space-y-2.5">
                                 <div class="flex items-center justify-between">
-                                    <h4 class="font-bold text-sm text-slate-800">Chi tiết từng câu & Nhận xét riêng từng câu</h4>
+                                    <h4 class="font-bold text-sm text-slate-800">Chi tiết từng câu / ý & Nhận xét</h4>
                                     <span class="text-[11px] text-slate-400">Học sinh sẽ thấy nhận xét này ngay lập tức</span>
                                 </div>
                                 <div id="rev-questions-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
@@ -669,6 +704,9 @@
         let draftPages = [];
         let draftPreviewPageIdx = 0;
         let draftQuestions = [];
+        let draftOcrText = '';
+        let isOcrScanning = false;
+
         let selectedStudentGroupKey = null;
         let selectedReviewSubmissionId = null;
         let editingScheduleExamId = null;
@@ -1749,6 +1787,9 @@
             }
         }
 
+        // =========================================================================
+        // TẢI FILE ĐỀ & TỰ ĐỘNG ĐỌC CHỮ (OCR) -> ĐẾM CÂU -> TÁCH Ý ĐÚNG/SAI
+        // =========================================================================
         async function handleExamFileUpload(event) {
             const files = Array.from(event.target.files || []);
             if (files.length === 0) return;
@@ -1786,7 +1827,8 @@
                 }
 
                 renderAdminPreviewPage();
-                showToast(`Đã tải xong ${draftPages.length} trang đề gốc sắc nét!`, 'success');
+                showToast(`Đã tải xong ${draftPages.length} trang đề. Đang tự động đọc đề...`, 'info');
+                await scanAllDraftPagesAndBuildSheet(true);
             } catch (err) {
                 console.error(err);
                 showToast('Có lỗi khi đọc file đề. Vui lòng thử lại!', 'error');
@@ -1814,17 +1856,217 @@
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
                 if (onProgress) onProgress(pageNum, totalPages);
                 const page = await pdf.getPage(pageNum);
-                const viewport = page.getViewport({ scale: 1.5 });
+                const viewport = page.getViewport({ scale: 1.6 });
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
                 canvas.width = viewport.width;
                 canvas.height = viewport.height;
 
                 await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
                 pages.push({ pageNumber: pageNum, dataUrl });
             }
             return pages;
+        }
+
+        async function runOcrOnImageDataUrl(dataUrl) {
+            if (!window.Tesseract || !dataUrl) return '';
+            const res = await window.Tesseract.recognize(dataUrl, 'vie+eng');
+            return String(res?.data?.text || '').trim();
+        }
+
+        async function scanCurrentDraftPageOnly() {
+            if (draftPages.length === 0) {
+                showToast('Chưa có trang đề nào để đọc!', 'warning');
+                return;
+            }
+            if (isOcrScanning) return;
+            isOcrScanning = true;
+            const progressEl = document.getElementById('upload-progress-text');
+            progressEl.classList.remove('hidden');
+            progressEl.textContent = `Đang đọc chữ trang ${draftPreviewPageIdx + 1}/${draftPages.length}...`;
+
+            try {
+                const page = draftPages[draftPreviewPageIdx];
+                const text = await runOcrOnImageDataUrl(page.dataUrl);
+                draftOcrText = text;
+                const ta = document.getElementById('ocr-extracted-text');
+                if (ta) ta.value = text;
+                parseExamTextToDraftQuestions(text);
+                showToast(`Đã đọc trang ${draftPreviewPageIdx + 1} và cập nhật phiếu trả lời!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi khi đọc chữ trang đề (OCR)!', 'error');
+            } finally {
+                isOcrScanning = false;
+                progressEl.classList.add('hidden');
+            }
+        }
+
+        async function scanAllDraftPagesAndBuildSheet(silent = false) {
+            if (draftPages.length === 0) {
+                if (!silent) showToast('Vui lòng tải file PDF hoặc ảnh đề thi trước!', 'warning');
+                return;
+            }
+            if (isOcrScanning) return;
+            isOcrScanning = true;
+
+            const btn = document.getElementById('ocr-scan-all-btn');
+            const progressEl = document.getElementById('upload-progress-text');
+            if (btn) btn.disabled = true;
+            if (progressEl) {
+                progressEl.classList.remove('hidden');
+                progressEl.textContent = 'Đang khởi tạo bộ đọc chữ tiếng Việt & đếm câu hỏi...';
+            }
+
+            try {
+                const chunks = [];
+                for (let i = 0; i < draftPages.length; i++) {
+                    if (progressEl) {
+                        progressEl.textContent = `Đang đọc chữ trang ${i + 1}/${draftPages.length}...`;
+                    }
+                    const pageText = await runOcrOnImageDataUrl(draftPages[i].dataUrl);
+                    if (pageText) {
+                        chunks.push(`--- Trang ${i + 1} ---\n${pageText}`);
+                    }
+                }
+
+                const combinedText = chunks.join('\n\n');
+                draftOcrText = combinedText;
+                const ta = document.getElementById('ocr-extracted-text');
+                if (ta) ta.value = combinedText;
+
+                const parsedCount = parseExamTextToDraftQuestions(combinedText);
+                if (!silent) {
+                    showToast(`Đã đọc đề và tự sinh ${parsedCount} câu hỏi lên phiếu trả lời!`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Không thể đọc chữ tự động. Bạn vẫn có thể nhập số câu hoặc thêm tay.', 'error');
+            } finally {
+                isOcrScanning = false;
+                if (btn) btn.disabled = false;
+                if (progressEl) progressEl.classList.add('hidden');
+            }
+        }
+
+        function rebuildSheetFromOcrText() {
+            const ta = document.getElementById('ocr-extracted-text');
+            const text = (ta ? ta.value : draftOcrText) || '';
+            draftOcrText = text;
+            const count = parseExamTextToDraftQuestions(text);
+            showToast(`Đã cập nhật ${count} câu hỏi từ nội dung chữ của đề!`, 'success');
+        }
+
+        function createDefaultTfStatements(customLabels = null) {
+            const labels = Array.isArray(customLabels) && customLabels.length > 0
+                ? customLabels
+                : ['a', 'b', 'c', 'd'];
+            return labels.map((lbl) => ({
+                key: String(lbl).toLowerCase(),
+                label: `Ý ${String(lbl).toLowerCase()})`,
+                text: '',
+                correctAnswer: 'Đúng',
+                defaultNote: ''
+            }));
+        }
+
+        function extractTrueFalseStatementsFromBlock(blockText) {
+            const lines = String(blockText || '')
+                .split(/\r?\n/)
+                .map(l => l.trim())
+                .filter(Boolean);
+
+            const found = [];
+            const seenKeys = new Set();
+
+            for (const line of lines) {
+                const match = line.match(/^([a-dA-D])\s*[\)\.\:]\s*(.+)$/);
+                if (match) {
+                    const key = match[1].toLowerCase();
+                    if (!seenKeys.has(key)) {
+                        seenKeys.add(key);
+                        found.push({
+                            key,
+                            label: `Ý ${key})`,
+                            text: match[2].trim(),
+                            correctAnswer: 'Đúng',
+                            defaultNote: ''
+                        });
+                    }
+                }
+            }
+
+            if (found.length > 0) {
+                return found;
+            }
+            return createDefaultTfStatements(['a', 'b', 'c', 'd']);
+        }
+
+        function detectTrueFalseQuestion(blockText, statements) {
+            const hasSubStatements = Array.isArray(statements) && statements.length >= 2 && statements.some(s => Boolean(s.text));
+            const lower = String(blockText || '').toLowerCase();
+            const hasTfKeyword =
+                /đúng\s*\/\s*sai|đúng,\s*sai|đúng\s+hay\s+sai|nhận\s+định.*đúng.*sai|xét\s+tính\s+đúng.*sai|phát\s+biểu\s+sau\s+đây\s+đúng\s+hay\s+sai|chọn\s+đúng\s+hoặc\s+sai/i.test(lower);
+            return hasSubStatements || hasTfKeyword;
+        }
+
+        function parseExamTextToDraftQuestions(rawText) {
+            const cleanText = String(rawText || '').replace(/\r\n/g, '\n');
+            const qCountInput = document.getElementById('exam-qcount-input');
+
+            // Tìm các điểm bắt đầu "Câu 1", "Câu 2"...
+            const qHeaderRegex = /(?:^|\n)\s*câu\s+(\d+)\s*[\.:)]?/gi;
+            const matches = [];
+            let m;
+            while ((m = qHeaderRegex.exec(cleanText)) !== null) {
+                matches.push({
+                    num: parseInt(m[1], 10),
+                    startIndex: m.index,
+                    matchLength: m[0].length
+                });
+            }
+
+            if (matches.length === 0) {
+                const currentCount = parseInt(qCountInput?.value, 10) || draftQuestions.length || 10;
+                if (qCountInput) qCountInput.value = currentCount;
+                initDefaultDraftQuestions(currentCount);
+                return currentCount;
+            }
+
+            const parsedList = [];
+            for (let i = 0; i < matches.length; i++) {
+                const cur = matches[i];
+                const nextStart = i + 1 < matches.length ? matches[i + 1].startIndex : cleanText.length;
+                const blockContent = cleanText.slice(cur.startIndex + cur.matchLength, nextStart).trim();
+
+                const statements = extractTrueFalseStatementsFromBlock(blockContent);
+                const isTf = detectTrueFalseQuestion(blockContent, statements);
+
+                if (isTf) {
+                    parsedList.push({
+                        number: cur.num,
+                        type: 'tf',
+                        correctAnswer: 'Đúng',
+                        statements: statements,
+                        defaultNote: ''
+                    });
+                } else {
+                    parsedList.push({
+                        number: cur.num,
+                        type: 'mcq',
+                        correctAnswer: 'A',
+                        statements: [],
+                        defaultNote: ''
+                    });
+                }
+            }
+
+            draftQuestions = parsedList;
+            if (qCountInput) qCountInput.value = draftQuestions.length;
+            updatePointsHint();
+            renderAdminAnswerKeyList();
+            return draftQuestions.length;
         }
 
         function renderAdminPreviewPage() {
@@ -1853,21 +2095,83 @@
             }
         }
 
+        function normalizeQuestionItem(q, fallbackNumber) {
+            const type = q?.type === 'tf' ? 'tf' : 'mcq';
+            if (type === 'tf') {
+                const stmts = Array.isArray(q.statements) && q.statements.length > 0
+                    ? q.statements.map((s, idx) => ({
+                        key: s.key || String.fromCharCode(97 + idx),
+                        label: s.label || `Ý ${String.fromCharCode(97 + idx)})`,
+                        text: s.text || '',
+                        correctAnswer: s.correctAnswer === 'Sai' ? 'Sai' : 'Đúng',
+                        defaultNote: s.defaultNote || ''
+                    }))
+                    : createDefaultTfStatements(['a', 'b', 'c', 'd']);
+
+                return {
+                    number: q?.number || fallbackNumber,
+                    type: 'tf',
+                    correctAnswer: stmts[0]?.correctAnswer || 'Đúng',
+                    statements: stmts,
+                    defaultNote: q?.defaultNote || ''
+                };
+            }
+
+            return {
+                number: q?.number || fallbackNumber,
+                type: 'mcq',
+                correctAnswer: ['A', 'B', 'C', 'D'].includes(q?.correctAnswer) ? q.correctAnswer : 'A',
+                statements: [],
+                defaultNote: q?.defaultNote || ''
+            };
+        }
+
         function initDefaultDraftQuestions(count) {
             const oldMap = new Map(draftQuestions.map(q => [q.number, q]));
             draftQuestions = [];
             for (let i = 1; i <= count; i++) {
                 if (oldMap.has(i)) {
-                    draftQuestions.push(oldMap.get(i));
+                    draftQuestions.push(normalizeQuestionItem(oldMap.get(i), i));
                 } else {
                     draftQuestions.push({
                         number: i,
                         type: 'mcq',
                         correctAnswer: 'A',
+                        statements: [],
                         defaultNote: ''
                     });
                 }
             }
+            updatePointsHint();
+            renderAdminAnswerKeyList();
+        }
+
+        function addManualQuestion() {
+            const nextNum = draftQuestions.length > 0
+                ? Math.max(...draftQuestions.map(q => Number(q.number) || 0)) + 1
+                : 1;
+            draftQuestions.push({
+                number: nextNum,
+                type: 'mcq',
+                correctAnswer: 'A',
+                statements: [],
+                defaultNote: ''
+            });
+            const qCountInput = document.getElementById('exam-qcount-input');
+            if (qCountInput) qCountInput.value = draftQuestions.length;
+            updatePointsHint();
+            renderAdminAnswerKeyList();
+        }
+
+        function removeDraftQuestion(idx) {
+            if (draftQuestions.length <= 1) {
+                showToast('Đề thi phải có ít nhất 1 câu hỏi!', 'warning');
+                return;
+            }
+            draftQuestions.splice(idx, 1);
+            draftQuestions.forEach((q, i) => { q.number = i + 1; });
+            const qCountInput = document.getElementById('exam-qcount-input');
+            if (qCountInput) qCountInput.value = draftQuestions.length;
             updatePointsHint();
             renderAdminAnswerKeyList();
         }
@@ -1879,61 +2183,188 @@
                 return;
             }
             initDefaultDraftQuestions(count);
-            showToast(`Đã cập nhật bảng đáp án cho ${count} câu hỏi.`, 'info');
+            showToast(`Đã cập nhật phiếu trả lời cho ${count} câu hỏi.`, 'info');
+        }
+
+        function getTotalGradableUnits() {
+            if (!Array.isArray(draftQuestions) || draftQuestions.length === 0) return 1;
+            let total = 0;
+            for (const q of draftQuestions) {
+                if (q.type === 'tf') {
+                    total += Math.max(1, Array.isArray(q.statements) ? q.statements.length : 4);
+                } else {
+                    total += 1;
+                }
+            }
+            return Math.max(1, total);
         }
 
         function updatePointsHint() {
-            const n = draftQuestions.length || 1;
-            const pts = (10 / n).toFixed(2);
-            document.getElementById('points-per-question-hint').textContent = `${pts} điểm / câu`;
+            const units = getTotalGradableUnits();
+            const pts = (10 / units).toFixed(2);
+            document.getElementById('points-per-question-hint').textContent = `${pts} điểm / mục (${units} mục chấm)`;
         }
 
         function renderAdminAnswerKeyList() {
             const container = document.getElementById('admin-answer-key-list');
-            container.innerHTML = draftQuestions.map((q, idx) => {
-                const isMcq = q.type === 'mcq';
-                const options = isMcq ? ['A', 'B', 'C', 'D'] : ['Đúng', 'Sai'];
+            container.innerHTML = draftQuestions.map((rawQ, idx) => {
+                const q = normalizeQuestionItem(rawQ, idx + 1);
+                draftQuestions[idx] = q;
+                const isTf = q.type === 'tf';
 
-                return `
-                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-16 font-bold text-sm text-slate-900">Câu ${q.number}</span>
-                            <select onchange="changeQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700">
-                                <option value="mcq" ${isMcq ? 'selected' : ''}>Trắc nghiệm (A/B/C/D)</option>
-                                <option value="tf" ${!isMcq ? 'selected' : ''}>Đúng / Sai</option>
-                            </select>
-                        </div>
+                if (!isTf) {
+                    const options = ['A', 'B', 'C', 'D'];
+                    return `
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                    <select onchange="changeQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700">
+                                        <option value="mcq" selected>Trắc nghiệm (A/B/C/D)</option>
+                                        <option value="tf">Đúng / Sai theo từng ý</option>
+                                    </select>
+                                </div>
 
-                        <div class="flex items-center gap-1.5">
-                            ${options.map(opt => {
-                                const active = q.correctAnswer === opt;
-                                return `
-                                    <button type="button" onclick="setQuestionCorrectAnswer(${idx}, '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
-                                        ${opt}
+                                <div class="flex items-center gap-1.5">
+                                    ${options.map(opt => {
+                                        const active = q.correctAnswer === opt;
+                                        return `
+                                            <button type="button" onclick="setQuestionCorrectAnswer(${idx}, '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                                                ${opt}
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                    <button type="button" onclick="removeDraftQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">
+                                        ×
                                     </button>
-                                `;
-                            }).join('')}
+                                </div>
+                            </div>
+
+                            <input type="text" value="${escapeHtml(q.defaultNote || '')}" oninput="setQuestionDefaultNote(${idx}, this.value)" placeholder="Ghi chú / giải thích mẫu cho câu ${q.number} (tùy chọn)" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-400">
+                        </div>
+                    `;
+                }
+
+                // Dạng Đúng / Sai theo từng ý (a, b, c, d...)
+                return `
+                    <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/35 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                <select onchange="changeQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700">
+                                    <option value="mcq">Trắc nghiệm (A/B/C/D)</option>
+                                    <option value="tf" selected>Đúng / Sai theo từng ý</option>
+                                </select>
+                                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold">
+                                    ${q.statements.length} ý Đúng/Sai
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="addTfStatement(${idx})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                                    + Thêm ý
+                                </button>
+                                <button type="button" onclick="removeDraftQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">
+                                    ×
+                                </button>
+                            </div>
                         </div>
 
-                        <input type="text" value="${escapeHtml(q.defaultNote || '')}" oninput="setQuestionDefaultNote(${idx}, this.value)" placeholder="Ghi chú / giải thích mẫu (tùy chọn)" class="sm:w-52 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-700 focus:outline-none focus:border-indigo-400">
+                        <div class="space-y-2 pl-2 border-l-2 border-indigo-300">
+                            ${q.statements.map((st, sIdx) => `
+                                <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold text-xs shrink-0">${escapeHtml(st.label)}</span>
+                                        <input type="text" value="${escapeHtml(st.text || '')}" oninput="setTfStatementText(${idx}, ${sIdx}, this.value)" placeholder="Nội dung ý ${escapeHtml(st.key)} (không bắt buộc)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-400">
+                                    </div>
+
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        ${['Đúng', 'Sai'].map(val => {
+                                            const active = st.correctAnswer === val;
+                                            return `
+                                                <button type="button" onclick="setTfStatementAnswer(${idx}, ${sIdx}, '${val}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                                                    ${val}
+                                                </button>
+                                            `;
+                                        }).join('')}
+                                        ${q.statements.length > 1
+                                            ? `<button type="button" onclick="removeTfStatement(${idx}, ${sIdx})" class="px-1.5 py-1 text-rose-500 hover:bg-rose-50 rounded text-xs">×</button>`
+                                            : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
                     </div>
                 `;
             }).join('');
         }
 
         function changeQuestionType(idx, newType) {
-            draftQuestions[idx].type = newType;
-            draftQuestions[idx].correctAnswer = newType === 'mcq' ? 'A' : 'Đúng';
+            if (!draftQuestions[idx]) return;
+            if (newType === 'tf') {
+                const existingStmts = Array.isArray(draftQuestions[idx].statements) && draftQuestions[idx].statements.length > 0
+                    ? draftQuestions[idx].statements
+                    : createDefaultTfStatements(['a', 'b', 'c', 'd']);
+                draftQuestions[idx].type = 'tf';
+                draftQuestions[idx].statements = existingStmts;
+                draftQuestions[idx].correctAnswer = existingStmts[0]?.correctAnswer || 'Đúng';
+            } else {
+                draftQuestions[idx].type = 'mcq';
+                draftQuestions[idx].statements = [];
+                draftQuestions[idx].correctAnswer = 'A';
+            }
+            updatePointsHint();
             renderAdminAnswerKeyList();
         }
 
         function setQuestionCorrectAnswer(idx, ans) {
+            if (!draftQuestions[idx]) return;
             draftQuestions[idx].correctAnswer = ans;
             renderAdminAnswerKeyList();
         }
 
         function setQuestionDefaultNote(idx, val) {
+            if (!draftQuestions[idx]) return;
             draftQuestions[idx].defaultNote = val;
+        }
+
+        function addTfStatement(qIdx) {
+            const q = draftQuestions[qIdx];
+            if (!q) return;
+            if (!Array.isArray(q.statements)) q.statements = [];
+            const nextIndex = q.statements.length;
+            const key = nextIndex < 26 ? String.fromCharCode(97 + nextIndex) : `y${nextIndex + 1}`;
+            q.statements.push({
+                key,
+                label: `Ý ${key})`,
+                text: '',
+                correctAnswer: 'Đúng',
+                defaultNote: ''
+            });
+            updatePointsHint();
+            renderAdminAnswerKeyList();
+        }
+
+        function removeTfStatement(qIdx, sIdx) {
+            const q = draftQuestions[qIdx];
+            if (!q || !Array.isArray(q.statements) || q.statements.length <= 1) return;
+            q.statements.splice(sIdx, 1);
+            updatePointsHint();
+            renderAdminAnswerKeyList();
+        }
+
+        function setTfStatementText(qIdx, sIdx, val) {
+            const st = draftQuestions[qIdx]?.statements?.[sIdx];
+            if (st) st.text = val;
+        }
+
+        function setTfStatementAnswer(qIdx, sIdx, val) {
+            const st = draftQuestions[qIdx]?.statements?.[sIdx];
+            if (st) {
+                st.correctAnswer = val;
+                if (sIdx === 0) draftQuestions[qIdx].correctAnswer = val;
+            }
+            renderAdminAnswerKeyList();
         }
 
         function openBulkAnswerBox() {
@@ -1945,32 +2376,36 @@
             const raw = document.getElementById('bulk-answer-input').value.trim();
             if (!raw) return;
 
-            let tokens = raw.split(/[\s,;]+/).filter(Boolean);
-            if (tokens.length === 1 && tokens[0].length > 1 && /^[A-Da-dĐđSs]+$/.test(tokens[0])) {
-                tokens = tokens[0].split('');
+            const tokens = raw.split(/[\s,;|]+/).map(t => t.trim()).filter(Boolean);
+            let tIdx = 0;
+            let updated = 0;
+
+            for (const q of draftQuestions) {
+                if (tIdx >= tokens.length) break;
+                if (q.type === 'tf' && Array.isArray(q.statements) && q.statements.length > 0) {
+                    for (const st of q.statements) {
+                        if (tIdx >= tokens.length) break;
+                        const cleanTok = tokens[tIdx++].replace(/^[a-zA-Z0-9]+[:=\-]/, '').toUpperCase();
+                        if (['Đ', 'ĐÚNG', 'DUNG', 'TRUE', 'T'].includes(cleanTok)) {
+                            st.correctAnswer = 'Đúng';
+                            updated++;
+                        } else if (['S', 'SAI', 'FALSE', 'F'].includes(cleanTok)) {
+                            st.correctAnswer = 'Sai';
+                            updated++;
+                        }
+                    }
+                } else {
+                    const cleanTok = tokens[tIdx++].replace(/^\d+[:=\-]/, '').toUpperCase();
+                    if (['A', 'B', 'C', 'D'].includes(cleanTok)) {
+                        q.type = 'mcq';
+                        q.correctAnswer = cleanTok;
+                        updated++;
+                    }
+                }
             }
 
-            let updated = 0;
-            tokens.forEach((tok, idx) => {
-                if (idx >= draftQuestions.length) return;
-                const up = tok.toUpperCase();
-                if (['A', 'B', 'C', 'D'].includes(up)) {
-                    draftQuestions[idx].type = 'mcq';
-                    draftQuestions[idx].correctAnswer = up;
-                    updated++;
-                } else if (up === 'Đ' || up === 'ĐÚNG' || up === 'DUNG' || up === 'TRUE') {
-                    draftQuestions[idx].type = 'tf';
-                    draftQuestions[idx].correctAnswer = 'Đúng';
-                    updated++;
-                } else if (up === 'S' || up === 'SAI' || up === 'FALSE') {
-                    draftQuestions[idx].type = 'tf';
-                    draftQuestions[idx].correctAnswer = 'Sai';
-                    updated++;
-                }
-            });
-
             renderAdminAnswerKeyList();
-            showToast(`Đã cập nhật tự động đáp án cho ${updated} câu hỏi!`, 'success');
+            showToast(`Đã điền nhanh đáp án cho ${updated} mục trên phiếu!`, 'success');
         }
 
         async function saveAndPublishExam() {
@@ -2008,6 +2443,7 @@
                 ...schedulePayload,
                 pages: draftPages,
                 questions: draftQuestions,
+                ocrText: draftOcrText,
                 createdAtTs: Date.now(),
                 createdAt: new Date().toLocaleString('vi-VN')
             };
@@ -2037,7 +2473,7 @@
 
             ctx.font = '18px Inter, Arial, sans-serif';
             ctx.fillStyle = '#475569';
-            ctx.fillText('Thời gian làm bài: 15 phút • Thang điểm 10 (5 câu trắc nghiệm + Đúng/Sai)', 50, 100);
+            ctx.fillText('Thời gian làm bài: 15 phút • Gồm trắc nghiệm & câu hỏi Đúng/Sai theo từng ý', 50, 100);
 
             ctx.strokeStyle = '#cbd5e1';
             ctx.beginPath();
@@ -2047,7 +2483,7 @@
 
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 20px Inter, Arial, sans-serif';
-            ctx.fillText('Câu 1. Tính tích phân xác định:  I = ∫₀¹ (2x + 1) dx', 50, 175);
+            ctx.fillText('Câu 1. Tính tích phân xác định: I = ∫₀¹ (2x + 1) dx', 50, 175);
             ctx.font = '19px Inter, Arial, sans-serif';
             ctx.fillText('A. I = 2          B. I = 1          C. I = 3          D. I = 0', 75, 215);
 
@@ -2080,39 +2516,38 @@
 
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 20px Inter, Arial, sans-serif';
-            ctx.fillText('Câu 3. Nghiệm của phương trình  log₂(x - 1) = 3  là:', 50, 630);
-            ctx.font = '19px Inter, Arial, sans-serif';
-            ctx.fillText('A. x = 7          B. x = 8          C. x = 9          D. x = 10', 75, 670);
+            ctx.fillText('Câu 3 (Đúng/Sai). Xét tính đúng sai của các phát biểu sau:', 50, 625);
+            ctx.font = '18px Inter, Arial, sans-serif';
+            ctx.fillText('a) Hàm số y = sin(x) đồng biến trên khoảng (0; π/2).', 75, 665);
+            ctx.fillText('b) Công thức động năng của vật khối lượng m là Wđ = mv².', 75, 700);
+            ctx.fillText('c) Log₂(8) = 3.', 75, 735);
+            ctx.fillText('d) Tích phân từ 0 đến 1 của 2x dx bằng 1.', 75, 770);
 
-            ctx.font = 'bold 20px Inter, Arial, sans-serif';
-            ctx.fillText('Câu 4 (Đúng/Sai). Hàm số y = sin(x) đồng biến trên khoảng (0; π/2).', 50, 750);
-            ctx.font = '19px Inter, Arial, sans-serif';
-            ctx.fillText('Chọn Đúng hoặc Sai trên phiếu trả lời.', 75, 790);
+            const demoText = [
+                'Câu 1. Tính tích phân xác định: I = ∫₀¹ (2x + 1) dx',
+                'A. I = 2 B. I = 1 C. I = 3 D. I = 0',
+                'Câu 2. Cho đồ thị hàm số y = x² - 2x. Giá trị cực tiểu là:',
+                'A. y = 0 B. y = -1 C. y = 1 D. y = -2',
+                'Câu 3 (Đúng/Sai). Xét tính đúng sai của các phát biểu sau:',
+                'a) Hàm số y = sin(x) đồng biến trên khoảng (0; π/2).',
+                'b) Công thức động năng của vật khối lượng m là Wđ = mv².',
+                'c) Log₂(8) = 3.',
+                'd) Tích phân từ 0 đến 1 của 2x dx bằng 1.'
+            ].join('\n');
 
-            ctx.font = 'bold 20px Inter, Arial, sans-serif';
-            ctx.fillText('Câu 5 (Đúng/Sai). Công thức tính động năng của vật khối lượng m là Wđ = mv².', 50, 870);
-            ctx.font = '19px Inter, Arial, sans-serif';
-            ctx.fillText('Chọn Đúng hoặc Sai trên phiếu trả lời.', 75, 910);
-
-            document.getElementById('exam-title-input').value = 'Đề Kiểm Tra Minh Họa Toán & Lý (Có Hình Vẽ & Công Thức)';
+            document.getElementById('exam-title-input').value = 'Đề Kiểm Tra Minh Họa Toán & Lý (Có Câu Đúng/Sai Theo Ý)';
             document.getElementById('exam-duration-input').value = 15;
-            document.getElementById('exam-qcount-input').value = 5;
 
             draftPages = [{ pageNumber: 1, dataUrl: canvas.toDataURL('image/jpeg', 0.85) }];
             draftPreviewPageIdx = 0;
+            draftOcrText = demoText;
 
-            draftQuestions = [
-                { number: 1, type: 'mcq', correctAnswer: 'A', defaultNote: 'Nguyên hàm x² + x thế cận từ 0 đến 1 bằng 2.' },
-                { number: 2, type: 'mcq', correctAnswer: 'B', defaultNote: 'Đỉnh parabol I(1; -1) nên giá trị cực tiểu y = -1.' },
-                { number: 3, type: 'mcq', correctAnswer: 'C', defaultNote: 'x - 1 = 2³ = 8 => x = 9.' },
-                { number: 4, type: 'tf', correctAnswer: 'Đúng', defaultNote: 'Đạo hàm cos(x) > 0 trên (0; π/2).' },
-                { number: 5, type: 'tf', correctAnswer: 'Sai', defaultNote: 'Công thức đúng phải là Wđ = 1/2 mv².' }
-            ];
+            const ta = document.getElementById('ocr-extracted-text');
+            if (ta) ta.value = demoText;
 
             renderAdminPreviewPage();
-            updatePointsHint();
-            renderAdminAnswerKeyList();
-            showToast('Đã nạp đề mẫu minh họa có hình vẽ và công thức!', 'success');
+            parseExamTextToDraftQuestions(demoText);
+            showToast('Đã nạp đề mẫu minh họa (tự động lên 3 câu, Câu 3 tách 4 ý Đúng/Sai)!', 'success');
         }
 
         function renderManagedExamsGrid() {
@@ -2415,11 +2850,15 @@
                     rowStyle = 'border-slate-300 bg-slate-50';
                 }
 
+                const labelText = item.statementLabel
+                    ? `Câu ${item.number} (${item.statementLabel})`
+                    : `Câu ${item.number}`;
+
                 return `
                     <div class="p-3 rounded-xl border ${rowStyle} space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-slate-900">Câu ${item.number}:</span>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-slate-900">${escapeHtml(labelText)}:</span>
                                 <span>HS chọn: <strong class="${item.status === 'correct' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(item.studentAnswer || '(Bỏ trống)')}</strong></span>
                                 <span class="text-slate-400">|</span>
                                 <span>Đáp án đúng: <strong class="text-emerald-700">${escapeHtml(item.correctAnswer)}</strong></span>
@@ -2428,8 +2867,8 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <span class="text-[11px] font-semibold text-indigo-700 shrink-0">Nhận xét câu ${item.number}:</span>
-                            <input type="text" data-q-idx="${idx}" value="${escapeHtml(item.adminComment || '')}" placeholder="Nhập nhận xét hoặc giải thích cho câu này..." class="admin-q-comment-input flex-1 bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-slate-800 focus:outline-none">
+                            <span class="text-[11px] font-semibold text-indigo-700 shrink-0">Nhận xét:</span>
+                            <input type="text" data-q-idx="${idx}" value="${escapeHtml(item.adminComment || '')}" placeholder="Nhập nhận xét hoặc giải thích cho mục này..." class="admin-q-comment-input flex-1 bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-slate-800 focus:outline-none">
                         </div>
                     </div>
                 `;
