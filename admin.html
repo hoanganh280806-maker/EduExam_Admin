@@ -453,27 +453,29 @@
                 </div>
             </section>
 
-            <!-- TAB 3: BÀI LÀM CỦA HỌC SINH & NHẬN XÉT CHI TIẾT -->
+            <!-- TAB 3: BÀI LÀM THEO TỪNG HỌC SINH & NHẬN XÉT CHI TIẾT -->
             <section id="tab-submissions" class="hidden fade-in space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Cột trái: Bước 1 Chọn học sinh -> Bước 2 Xem bài làm riêng của người đó -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5">
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div>
-                                <h2 class="font-bold text-slate-900 text-base">Bài nộp của Học sinh</h2>
-                                <p class="text-xs text-slate-500">Lọc nhanh và chọn một bài làm để xem & nhận xét</p>
+                                <h2 id="sub-panel-heading" class="font-bold text-slate-900 text-base">Chọn học sinh</h2>
+                                <p id="sub-panel-subheading" class="text-xs text-slate-500">Bấm chọn tên học sinh để xem riêng các bài đã nộp</p>
                             </div>
-                            <button onclick="refreshAllAdminData()" title="Làm mới danh sách bài nộp" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            <button onclick="refreshAllAdminData()" title="Làm mới dữ liệu" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
                                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                             </button>
                         </div>
 
+                        <!-- Bộ lọc -->
                         <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                            <input type="text" id="sub-filter-search" oninput="renderSubmissionsList()" placeholder="Tìm tên hoặc tài khoản học sinh..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="sub-filter-search" oninput="handleSubmissionFilterChange()" placeholder="Tìm tên hoặc tài khoản học sinh..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
                             <div class="grid grid-cols-2 gap-2">
-                                <select id="sub-filter-exam" onchange="renderSubmissionsList()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+                                <select id="sub-filter-exam" onchange="handleSubmissionFilterChange()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
                                     <option value="">Tất cả đề thi</option>
                                 </select>
-                                <select id="sub-filter-feedback" onchange="renderSubmissionsList()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+                                <select id="sub-filter-feedback" onchange="handleSubmissionFilterChange()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
                                     <option value="">Tất cả trạng thái</option>
                                     <option value="unreviewed">Chưa nhận xét</option>
                                     <option value="reviewed">Đã nhận xét</option>
@@ -481,13 +483,31 @@
                             </div>
                         </div>
 
-                        <div id="submissions-list-container" class="space-y-3 max-h-[600px] overflow-y-auto pr-1"></div>
+                        <!-- Chế độ 1: Danh sách tên học sinh -->
+                        <div id="student-groups-list" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1"></div>
+
+                        <!-- Chế độ 2: Danh sách bài làm của riêng học sinh đang được chọn -->
+                        <div id="selected-student-submissions-view" class="hidden space-y-3">
+                            <div class="flex items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5">
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold uppercase text-indigo-600">Đang xem bài của</div>
+                                    <div id="active-student-group-title" class="text-sm font-bold text-indigo-950 truncate">---</div>
+                                </div>
+                                <button type="button" onclick="backToStudentGroupsList()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold shrink-0 transition flex items-center gap-1">
+                                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                    <span>Đổi học sinh</span>
+                                </button>
+                            </div>
+
+                            <div id="submissions-list-container" class="space-y-2.5 max-h-[510px] overflow-y-auto pr-1"></div>
+                        </div>
                     </div>
 
+                    <!-- Cột phải: Chi tiết bài làm & Nhận xét -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                         <div id="submission-review-placeholder" class="py-20 text-center text-slate-400 space-y-2">
                             <i data-lucide="mouse-pointer-click" class="w-10 h-10 mx-auto text-slate-300"></i>
-                            <p class="text-sm font-medium text-slate-500">Chọn một bài làm bên cột trái để xem chi tiết câu đúng/sai/chưa làm và gửi nhận xét cho học sinh.</p>
+                            <p class="text-sm font-medium text-slate-500">Chọn tên học sinh bên trái, sau đó chọn một bài làm để xem chi tiết và gửi nhận xét.</p>
                         </div>
 
                         <div id="submission-review-panel" class="hidden space-y-5">
@@ -649,6 +669,7 @@
         let draftPages = [];
         let draftPreviewPageIdx = 0;
         let draftQuestions = [];
+        let selectedStudentGroupKey = null;
         let selectedReviewSubmissionId = null;
         let editingScheduleExamId = null;
 
@@ -664,6 +685,12 @@
             const pid = String(adminPrivateId || '').trim().toUpperCase();
             const u = String(username || '').trim().toLowerCase();
             return `${encodeAccountKey(pid)}__${encodeAccountKey(u)}`;
+        }
+
+        function getSubmissionStudentGroupKey(sub) {
+            const u = String(sub?.studentUser || '').trim().toLowerCase();
+            const name = String(sub?.studentName || '').trim().toLowerCase();
+            return u || name || 'unknown';
         }
 
         function generateSessionId() {
@@ -1628,7 +1655,7 @@
 
             syncSubmissionExamFilterOptions();
             renderManagedExamsGrid();
-            renderSubmissionsList();
+            renderSubmissionsPanel();
             renderManagedStudentsList();
 
             if (selectedReviewSubmissionId) {
@@ -2169,6 +2196,11 @@
             });
         }
 
+        function hasSubmissionFeedback(sub) {
+            const details = Array.isArray(sub?.details) ? sub.details : [];
+            return Boolean(sub?.overallComment) || details.some(d => Boolean(d?.adminComment));
+        }
+
         function getFilteredSubmissions() {
             const q = (document.getElementById('sub-filter-search')?.value || '').trim().toLowerCase();
             const examFilter = document.getElementById('sub-filter-exam')?.value || '';
@@ -2177,8 +2209,7 @@
             return cachedSubmissions.filter(sub => {
                 if (examFilter && sub.examId !== examFilter) return false;
 
-                const details = Array.isArray(sub.details) ? sub.details : [];
-                const hasNote = Boolean(sub.overallComment) || details.some(d => Boolean(d?.adminComment));
+                const hasNote = hasSubmissionFeedback(sub);
                 if (fbFilter === 'reviewed' && !hasNote) return false;
                 if (fbFilter === 'unreviewed' && hasNote) return false;
 
@@ -2192,40 +2223,148 @@
             });
         }
 
-        function renderSubmissionsList() {
-            const container = document.getElementById('submissions-list-container');
-            const subs = getFilteredSubmissions();
+        function groupSubmissionsByStudent(subs) {
+            const map = new Map();
+            subs.forEach(sub => {
+                const key = getSubmissionStudentGroupKey(sub);
+                if (!map.has(key)) {
+                    map.set(key, {
+                        key,
+                        studentName: sub.studentName || sub.studentUser || 'Học sinh',
+                        studentUser: sub.studentUser || '',
+                        submissions: []
+                    });
+                }
+                map.get(key).submissions.push(sub);
+            });
 
-            if (subs.length === 0) {
-                container.innerHTML = `
+            return Array.from(map.values()).map(grp => {
+                const totalSubs = grp.submissions.length;
+                const unreviewedCount = grp.submissions.filter(s => !hasSubmissionFeedback(s)).length;
+                const highestScore = Math.max(...grp.submissions.map(s => Number(s.score10 || 0)));
+                const latestTs = Math.max(...grp.submissions.map(s => Number(s.submittedAtTs || 0)));
+                return {
+                    ...grp,
+                    totalSubs,
+                    unreviewedCount,
+                    highestScore,
+                    latestTs
+                };
+            }).sort((a, b) => b.latestTs - a.latestTs);
+        }
+
+        function handleSubmissionFilterChange() {
+            renderSubmissionsPanel();
+        }
+
+        function selectStudentGroup(groupKey) {
+            selectedStudentGroupKey = groupKey;
+            renderSubmissionsPanel();
+        }
+
+        function backToStudentGroupsList() {
+            selectedStudentGroupKey = null;
+            renderSubmissionsPanel();
+        }
+
+        function renderSubmissionsPanel() {
+            const groupsEl = document.getElementById('student-groups-list');
+            const detailViewEl = document.getElementById('selected-student-submissions-view');
+            const headingEl = document.getElementById('sub-panel-heading');
+            const subheadingEl = document.getElementById('sub-panel-subheading');
+            if (!groupsEl || !detailViewEl) return;
+
+            const filteredSubs = getFilteredSubmissions();
+            const groups = groupSubmissionsByStudent(filteredSubs);
+
+            if (selectedStudentGroupKey) {
+                const activeGroup = groups.find(g => g.key === selectedStudentGroupKey);
+                if (!activeGroup) {
+                    selectedStudentGroupKey = null;
+                } else {
+                    groupsEl.classList.add('hidden');
+                    detailViewEl.classList.remove('hidden');
+                    if (headingEl) headingEl.textContent = 'Bài làm của học sinh';
+                    if (subheadingEl) subheadingEl.textContent = `${activeGroup.totalSubs} lượt nộp • Điểm cao nhất: ${activeGroup.highestScore.toFixed(2)}đ`;
+                    document.getElementById('active-student-group-title').textContent =
+                        `${activeGroup.studentName}${activeGroup.studentUser ? ` (@${activeGroup.studentUser})` : ''}`;
+                    renderSubmissionsList(activeGroup.submissions);
+                    return;
+                }
+            }
+
+            detailViewEl.classList.add('hidden');
+            groupsEl.classList.remove('hidden');
+            if (headingEl) headingEl.textContent = 'Chọn học sinh';
+            if (subheadingEl) subheadingEl.textContent = `Có ${groups.length} học sinh đã nộp bài • Bấm vào tên để xem riêng`;
+
+            if (groups.length === 0) {
+                groupsEl.innerHTML = `
                     <div class="py-12 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl p-4">
-                        Không có bài làm nào khớp với bộ lọc hiện tại.
+                        Không có học sinh hoặc bài làm nào khớp với bộ lọc hiện tại.
                     </div>
                 `;
                 return;
             }
 
-            container.innerHTML = subs.map(sub => {
+            groupsEl.innerHTML = groups.map(grp => `
+                <button type="button" onclick="selectStudentGroup('${escapeHtml(grp.key)}')" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 bg-white transition flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(grp.studentName)}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${grp.totalSubs} bài</span>
+                        </div>
+                        <div class="mt-1 text-xs text-slate-500 flex items-center gap-2 flex-wrap">
+                            <span>Cao nhất: <strong class="text-indigo-700">${grp.highestScore.toFixed(2)}đ</strong></span>
+                            <span>•</span>
+                            ${grp.unreviewedCount > 0
+                                ? `<span class="text-amber-700 font-semibold">${grp.unreviewedCount} chưa nhận xét</span>`
+                                : `<span class="text-emerald-700 font-semibold">Đã nhận xét hết</span>`}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 text-xs font-bold text-indigo-600 shrink-0">
+                        <span>Xem bài</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </div>
+                </button>
+            `).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderSubmissionsList(subs = []) {
+            const container = document.getElementById('submissions-list-container');
+
+            if (!subs || subs.length === 0) {
+                container.innerHTML = `
+                    <div class="py-10 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl p-4">
+                        Học sinh này chưa có bài làm nào khớp với bộ lọc.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = subs.map((sub, idx) => {
                 const active = sub.id === selectedReviewSubmissionId;
-                const details = Array.isArray(sub.details) ? sub.details : [];
-                const hasNote = Boolean(sub.overallComment) || details.some(d => Boolean(d?.adminComment));
+                const hasNote = hasSubmissionFeedback(sub);
+                const attemptNo = subs.length - idx;
 
                 return `
                     <div onclick="openSubmissionReview('${sub.id}')" class="p-3.5 rounded-xl border cursor-pointer transition ${active ? 'border-indigo-500 bg-indigo-50/50 shadow-xs' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
                         <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <div class="font-bold text-sm text-slate-900">${escapeHtml(sub.studentName)}</div>
-                                <div class="text-xs text-slate-600 line-clamp-1 mt-0.5">${escapeHtml(sub.examTitle)}</div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-bold uppercase text-indigo-600">Lần nộp #${attemptNo}</div>
+                                <div class="text-xs font-bold text-slate-900 line-clamp-1 mt-0.5">${escapeHtml(sub.examTitle)}</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs font-bold shrink-0">
                                 ${Number(sub.score10 || 0).toFixed(2)} đ
                             </span>
                         </div>
-                        <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                        <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
                             <span>Đúng ${sub.correctCount || 0}/${sub.totalQuestions || 0} • ${escapeHtml(sub.submittedAt || '')}</span>
                             ${hasNote
-                                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Đã nhận xét</span>`
-                                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">Chưa nhận xét</span>`}
+                                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold shrink-0">Đã nhận xét</span>`
+                                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold shrink-0">Chưa nhận xét</span>`}
                         </div>
                     </div>
                 `;
@@ -2237,7 +2376,11 @@
             if (!sub) return;
 
             selectedReviewSubmissionId = subId;
-            renderSubmissionsList();
+            const grpKey = getSubmissionStudentGroupKey(sub);
+            if (selectedStudentGroupKey !== grpKey) {
+                selectedStudentGroupKey = grpKey;
+            }
+            renderSubmissionsPanel();
 
             document.getElementById('submission-review-placeholder').classList.add('hidden');
             document.getElementById('submission-review-panel').classList.remove('hidden');
