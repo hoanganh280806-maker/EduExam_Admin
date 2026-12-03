@@ -22,6 +22,9 @@
     <!-- Tesseract.js (OCR đọc chữ trên trình duyệt) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
+    <!-- Mammoth.js (Đọc file Word .docx trên trình duyệt) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+
     <!-- Firebase Compat SDK (Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -204,6 +207,85 @@
         </div>
     </div>
 
+    <!-- Modal Chỉnh sửa Đề đã xuất bản & Nạp file Đáp án Word (.docx) -->
+    <div id="edit-published-exam-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 fade-in overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Chỉnh sửa Đề & Cập nhật Đáp án từ File Word</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Sửa thông tin câu hỏi, thêm câu Đúng/Sai hoặc trả lời ngắn, hoặc tải file <strong>.docx</strong> để tự cập nhật đáp án thật.</p>
+                </div>
+                <button type="button" onclick="closeEditPublishedExamModal()" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- Thông tin chung của đề -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-8">
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tên đề thi</label>
+                        <input type="text" id="edit-exam-title-input" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-900">
+                    </div>
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Thời gian (phút)</label>
+                        <input type="number" id="edit-exam-duration-input" min="1" max="300" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-900">
+                    </div>
+                </div>
+
+                <!-- Khu vực tải file đáp án Word (.docx) -->
+                <div class="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-bold text-indigo-950 flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
+                                <span>Nạp & Đọc file đáp án Word (.docx)</span>
+                            </h4>
+                            <p class="text-xs text-indigo-800/80 mt-0.5">
+                                Ví dụ trong file Word: <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">câu 1 : A</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">câu 2 : B</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">Câu 3 : ý a đúng , ý b sai</code>
+                            </p>
+                        </div>
+
+                        <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1.5">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>Chọn file Word (.docx)</span>
+                            <input type="file" id="word-answer-file-input" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" onchange="handleWordAnswerFileUpload(event)">
+                        </label>
+                    </div>
+
+                    <div id="word-answer-status" class="text-xs font-semibold text-indigo-900">Chưa chọn file Word nào.</div>
+
+                    <textarea id="word-answer-raw-text" rows="3" placeholder="Nội dung đọc từ file Word (hoặc bạn có thể dán/sửa trực tiếp tại đây)..." class="w-full bg-white border border-indigo-200 rounded-xl p-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500"></textarea>
+
+                    <div class="flex justify-end">
+                        <button type="button" onclick="applyParsedWordAnswersToEditingExam()" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold transition">
+                            Đọc nội dung & Cập nhật đáp án thật vào đề
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danh sách câu hỏi & đáp án của đề đang sửa -->
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-sm font-bold text-slate-900">Danh sách câu hỏi & đáp án thật của đề</h4>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="addEditingQuestion('mcq')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">+ Câu 4 đáp án</button>
+                            <button type="button" onclick="addEditingQuestion('tf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">+ Câu Đúng/Sai</button>
+                            <button type="button" onclick="addEditingQuestion('short')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">+ Câu trả lời ngắn</button>
+                        </div>
+                    </div>
+
+                    <div id="edit-exam-questions-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-end gap-2">
+                <button type="button" onclick="closeEditPublishedExamModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                <button type="button" onclick="saveEditedPublishedExam()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">Lưu thay đổi đề & Đáp án</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Giao diện chính Admin -->
     <div id="admin-main-content" class="hidden flex-1 flex flex-col">
         <!-- Header Admin -->
@@ -220,7 +302,7 @@
                             <span id="header-admin-private-id-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-mono font-bold">ID: ---</span>
                             <span id="admin-rtdb-status-badge" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Realtime</span>
                         </div>
-                        <p class="text-xs text-slate-500 hidden xl:block truncate">Tự đọc đề & tách ý Đúng/Sai • Chấm & nhận xét bài làm</p>
+                        <p class="text-xs text-slate-500 hidden xl:block truncate">Phiếu tự nhận câu 4 đáp án • Chỉnh sửa đề & nạp đáp án Word (.docx)</p>
                     </div>
                 </div>
 
@@ -287,20 +369,20 @@
         <!-- Main Content -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-            <!-- TAB 1: TẢI FILE ĐỀ GỐC & TỰ ĐỌC ĐỀ LÊN PHIẾU TRẢ LỜI -->
+            <!-- TAB 1: TẢI FILE ĐỀ GỐC & PHIẾU TRẢ LỜI -->
             <section id="tab-upload" class="fade-in space-y-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                         <div>
-                            <h2 class="text-xl font-bold text-slate-900">Tạo Đề Thi & Tự Đọc Câu Hỏi / Ý Đúng-Sai</h2>
+                            <h2 class="text-xl font-bold text-slate-900">Tạo Đề Thi Mới Từ File Gốc</h2>
                             <p class="text-sm text-slate-500 mt-1">
-                                Tải lên file <strong>PDF</strong> hoặc <strong>Ảnh (PNG, JPG)</strong>. Hệ thống tự đọc chữ đề thi, đếm số câu và gắn <strong>Đúng/Sai theo từng ý</strong> vào phiếu trả lời.
+                                Tự động đọc chỉ các <strong>câu trắc nghiệm 4 đáp án (A/B/C/D)</strong> lên phiếu; câu <strong>Đúng/Sai</strong> hoặc <strong>Trả lời ngắn</strong> do bạn tự thêm.
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <button type="button" onclick="scanAllDraftPagesAndBuildSheet()" id="ocr-scan-all-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                            <button type="button" onclick="scanAllDraftPagesAndBuildMcqSheet()" id="ocr-scan-all-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
                                 <i data-lucide="scan-text" class="w-4 h-4"></i>
-                                <span>Tự đọc đề & Lên phiếu</span>
+                                <span>Đọc câu 4 đáp án lên phiếu</span>
                             </button>
                             <button type="button" onclick="loadDemoVisualExam()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
                                 <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
@@ -319,9 +401,9 @@
                             <input type="number" id="exam-duration-input" value="45" min="1" max="300" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                         </div>
                         <div class="md:col-span-3">
-                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Số câu trên phiếu</label>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Số câu trắc nghiệm (4 ĐA)</label>
                             <div class="flex items-center gap-2">
-                                <input type="number" id="exam-qcount-input" value="10" min="1" max="120" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-bold text-indigo-700 focus:outline-none">
+                                <input type="number" id="exam-qcount-input" value="10" min="0" max="120" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-bold text-indigo-700 focus:outline-none">
                                 <button type="button" onclick="applyQuestionCount()" class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0 transition">
                                     Áp dụng
                                 </button>
@@ -381,16 +463,16 @@
                                 <i data-lucide="file-up" class="w-6 h-6"></i>
                             </div>
                             <p class="text-sm font-semibold text-slate-800">Nhấn để chọn file PDF đề thi hoặc chọn các ảnh trang đề</p>
-                            <p class="text-xs text-slate-500 mt-1">Khi tải lên, hệ thống tự động đọc chữ đề để đếm câu và nhận diện ý Đúng/Sai trên phiếu trả lời</p>
+                            <p class="text-xs text-slate-500 mt-1">Hệ thống chỉ tự đọc câu trắc nghiệm 4 đáp án (A/B/C/D) lên phiếu; Đúng/Sai và trả lời ngắn bạn tự thêm bên phiếu</p>
                             <div id="upload-progress-text" class="hidden mt-3 text-xs font-semibold text-indigo-600"></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <!-- Cột trái: Xem trước trang đề + Văn bản OCR đọc được -->
+                    <!-- Cột trái: Xem trước trang đề + Chữ OCR -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
                                 <span>Xem trước trang đề (<span id="preview-pages-count">0</span> trang)</span>
@@ -406,60 +488,39 @@
                             </div>
                         </div>
 
-                        <div id="admin-preview-box" class="bg-slate-100 rounded-xl border border-slate-200 min-h-[340px] max-h-[460px] overflow-auto flex items-center justify-center p-2">
-                            <p class="text-xs text-slate-400 text-center px-6">Chưa có trang đề nào. Hãy tải file PDF hoặc ảnh ở phía trên để xem trước và tự đọc đề.</p>
+                        <div id="admin-preview-box" class="bg-slate-100 rounded-xl border border-slate-200 min-h-[340px] max-h-[450px] overflow-auto flex items-center justify-center p-2">
+                            <p class="text-xs text-slate-400 text-center px-6">Chưa có trang đề nào. Hãy tải file PDF hoặc ảnh ở phía trên để xem trước.</p>
                         </div>
 
-                        <!-- Vùng chữ OCR đã đọc từ đề -->
                         <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-600"></i>
-                                    <span>Chữ đọc được từ đề (OCR)</span>
-                                </span>
-                                <div class="flex items-center gap-1.5">
-                                    <button type="button" onclick="scanCurrentDraftPageOnly()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-[11px] font-semibold transition">
-                                        Đọc trang này
-                                    </button>
-                                    <button type="button" onclick="rebuildSheetFromOcrText()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">
-                                        Cập nhật phiếu từ chữ
-                                    </button>
-                                </div>
+                                <span class="text-xs font-bold text-slate-800">Chữ đọc từ đề (chỉ lọc câu 4 đáp án)</span>
+                                <button type="button" onclick="rebuildMcqSheetFromOcrText()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">
+                                    Lọc lại câu 4 ĐA
+                                </button>
                             </div>
-                            <textarea id="ocr-extracted-text" rows="5" oninput="draftOcrText = this.value" placeholder="Nội dung chữ đọc từ đề thi sẽ hiện tại đây. Bạn có thể sửa lại chữ rồi bấm 'Cập nhật phiếu từ chữ' nếu OCR đọc thiếu câu hoặc thiếu ý Đúng/Sai." class="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-lg p-2.5 text-xs text-slate-700 font-mono leading-relaxed focus:outline-none"></textarea>
+                            <textarea id="ocr-extracted-text" rows="4" oninput="draftOcrText = this.value" placeholder="Văn bản OCR đọc từ đề thi..." class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 font-mono focus:outline-none focus:border-indigo-500"></textarea>
                         </div>
                     </div>
 
-                    <!-- Cột phải: Phiếu trả lời & Đáp án (Tự hiện đủ số câu + tách ý Đúng/Sai) -->
+                    <!-- Cột phải: Phiếu trả lời & Thiết lập đáp án -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
                                 <h3 class="font-bold text-slate-900 text-base">Phiếu trả lời & Thiết lập đáp án</h3>
                                 <p class="text-xs text-slate-500">
-                                    Tự động tính điểm theo từng mục chấm (<span id="points-per-question-hint" class="font-bold text-indigo-600">1.00 điểm / mục</span>)
+                                    Tự chia đều thang điểm 10 (<span id="points-per-question-hint" class="font-bold text-indigo-600">1.00 điểm / mục</span>)
                                 </p>
                             </div>
 
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="addManualQuestion()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">
-                                    + Thêm câu
-                                </button>
-                                <button type="button" onclick="openBulkAnswerBox()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-                                    Nhập đáp án nhanh
-                                </button>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="addDraftQuestion('mcq')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">+ 4 Đáp án</button>
+                                <button type="button" onclick="addDraftQuestion('tf')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition">+ Đúng / Sai</button>
+                                <button type="button" onclick="addDraftQuestion('short')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">+ Trả lời ngắn</button>
                             </div>
                         </div>
 
-                        <div id="bulk-answer-panel" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 space-y-2">
-                            <label class="block text-xs font-bold text-indigo-900">Dán chuỗi đáp án theo thứ tự câu / ý Đúng-Sai (VD: A B C D | a:Đúng b:Sai c:Đúng d:Sai):</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="bulk-answer-input" placeholder="VD: A B C D Đúng Sai Đúng Sai" class="flex-1 bg-white border border-indigo-300 rounded-lg px-3 py-1.5 text-sm font-mono">
-                                <button type="button" onclick="applyBulkAnswers()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Điền tự động</button>
-                                <button type="button" onclick="document.getElementById('bulk-answer-panel').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:bg-white text-xs">Đóng</button>
-                            </div>
-                        </div>
-
-                        <div id="admin-answer-key-list" class="space-y-3 max-h-[580px] overflow-y-auto pr-1"></div>
+                        <div id="admin-answer-key-list" class="space-y-2.5 max-h-[560px] overflow-y-auto pr-1"></div>
 
                         <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
                             <button type="button" onclick="saveAndPublishExam()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
@@ -476,8 +537,8 @@
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div>
-                            <h2 class="text-xl font-bold text-slate-900">Kho đề thi & Quản lý Khóa / Lịch mở</h2>
-                            <p class="text-xs text-slate-500 mt-1">Khóa/mở đề nhanh, cài đặt thời lượng mở hoặc khung giờ mở/đóng đồng bộ realtime tới trang Học sinh.</p>
+                            <h2 class="text-xl font-bold text-slate-900">Kho đề thi đã xuất bản</h2>
+                            <p class="text-xs text-slate-500 mt-1">Bấm vào đề hoặc bấm <strong>Chỉnh sửa & Đáp án Word</strong> để sửa đề và cập nhật đáp án thật từ file <strong>.docx</strong>.</p>
                         </div>
                         <button onclick="switchAdminTab('upload')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-4 h-4"></i> Thêm đề mới
@@ -491,7 +552,6 @@
             <!-- TAB 3: BÀI LÀM THEO TỪNG HỌC SINH & NHẬN XÉT CHI TIẾT -->
             <section id="tab-submissions" class="hidden fade-in space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <!-- Cột trái: Bước 1 Chọn học sinh -> Bước 2 Xem bài làm riêng của người đó -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5">
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div>
@@ -503,7 +563,6 @@
                             </button>
                         </div>
 
-                        <!-- Bộ lọc -->
                         <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                             <input type="text" id="sub-filter-search" oninput="handleSubmissionFilterChange()" placeholder="Tìm tên hoặc tài khoản học sinh..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
                             <div class="grid grid-cols-2 gap-2">
@@ -518,10 +577,8 @@
                             </div>
                         </div>
 
-                        <!-- Chế độ 1: Danh sách tên học sinh -->
                         <div id="student-groups-list" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1"></div>
 
-                        <!-- Chế độ 2: Danh sách bài làm của riêng học sinh đang được chọn -->
                         <div id="selected-student-submissions-view" class="hidden space-y-3">
                             <div class="flex items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5">
                                 <div class="min-w-0">
@@ -538,7 +595,6 @@
                         </div>
                     </div>
 
-                    <!-- Cột phải: Chi tiết bài làm & Nhận xét -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                         <div id="submission-review-placeholder" class="py-20 text-center text-slate-400 space-y-2">
                             <i data-lucide="mouse-pointer-click" class="w-10 h-10 mx-auto text-slate-300"></i>
@@ -660,9 +716,6 @@
     </div>
 
     <script>
-        // =========================================================================
-        // CẤU HÌNH FIREBASE REALTIME DATABASE
-        // =========================================================================
         const firebaseConfig = {
             apiKey: "AIzaSyDq0UKWmWIvTU7VWXRAo9P9fWAjehSjUrY",
             authDomain: "eduexam-3d389.firebaseapp.com",
@@ -711,6 +764,12 @@
         let selectedReviewSubmissionId = null;
         let editingScheduleExamId = null;
 
+        // Trạng thái chỉnh sửa đề đã xuất bản
+        let editingPublishedExamId = null;
+        let editingExamTitle = '';
+        let editingExamDuration = 45;
+        let editingExamQuestions = [];
+
         function getEstimatedServerNow() {
             return Date.now() + serverTimeOffsetMs;
         }
@@ -739,7 +798,7 @@
         }
 
         // =========================================================================
-        // CHẶN MÁY ĐĂNG NHẬP SAU (TRANSACTION + SERVER TIMESTAMP CHỐNG LỆCH GIỜ)
+        // CHẶN MÁY ĐĂNG NHẬP SAU
         // =========================================================================
         async function acquireAdminSessionForNewLogin(username) {
             if (!username) return false;
@@ -774,7 +833,7 @@
                 await sessRef.onDisconnect().remove();
                 return true;
             } catch (err) {
-                console.error('Lỗi kiểm tra phiên đăng nhập Admin:', err);
+                console.error(err);
                 return false;
             }
         }
@@ -788,17 +847,10 @@
                 const result = await sessRef.transaction((existing) => {
                     const now = getEstimatedServerNow();
                     if (existing && existing.sessionId === savedSessId) {
-                        return {
-                            ...existing,
-                            updatedAt: firebase.database.ServerValue.TIMESTAMP
-                        };
+                        return { ...existing, updatedAt: firebase.database.ServerValue.TIMESTAMP };
                     }
                     if (!existing || !existing.sessionId || (now - (Number(existing.updatedAt) || 0) >= SESSION_STALE_TIMEOUT_MS)) {
-                        return {
-                            sessionId: savedSessId,
-                            user: username,
-                            updatedAt: firebase.database.ServerValue.TIMESTAMP
-                        };
+                        return { sessionId: savedSessId, user: username, updatedAt: firebase.database.ServerValue.TIMESTAMP };
                     }
                     return;
                 });
@@ -812,7 +864,7 @@
                 await sessRef.onDisconnect().remove();
                 return true;
             } catch (err) {
-                console.error('Lỗi khôi phục phiên Admin:', err);
+                console.error(err);
                 return false;
             }
         }
@@ -821,23 +873,20 @@
             const sessId = currentAdminSessionId || localStorage.getItem(ADMIN_SESSION_ID_KEY);
             currentAdminSessionId = null;
             localStorage.removeItem(ADMIN_SESSION_ID_KEY);
-
             if (!username || !sessId) return;
             const key = encodeAccountKey(username);
             const sessRef = rtdb.ref(`activeSessions/admins/${key}`);
             try {
                 await sessRef.onDisconnect().cancel();
                 await sessRef.transaction((existing) => {
-                    if (existing && existing.sessionId === sessId) {
-                        return null;
-                    }
+                    if (existing && existing.sessionId === sessId) return null;
                     return;
                 });
             } catch (_) {}
         }
 
         // =========================================================================
-        // TRẠNG THÁI KHÓA & LỊCH MỞ ĐỀ
+        // LỊCH MỞ ĐỀ & KHÓA ĐỀ
         // =========================================================================
         function toDatetimeLocalValue(ts) {
             if (!ts) return '';
@@ -855,74 +904,32 @@
 
         function getExamAccessState(exam, nowTs = Date.now()) {
             if (!exam) return { canTake: false, reason: 'Không tồn tại', label: 'Đã khóa', tone: 'rose' };
-
             if (exam.isLocked) {
-                return {
-                    canTake: false,
-                    reason: 'Đề thi đang bị Admin khóa.',
-                    label: 'Đang khóa',
-                    tone: 'rose'
-                };
+                return { canTake: false, reason: 'Đề thi đang bị Admin khóa.', label: 'Đang khóa', tone: 'rose' };
             }
-
             const mode = exam.scheduleMode || 'always';
-
             if (mode === 'duration') {
                 const mins = Math.max(1, parseInt(exam.windowDurationMinutes, 10) || 60);
                 const startTs = Number(exam.windowStartedAtTs || exam.createdAtTs || nowTs);
                 const endTs = startTs + mins * 60 * 1000;
-
                 if (nowTs > endTs) {
-                    return {
-                        canTake: false,
-                        reason: `Đã hết thời gian mở đề (${mins} phút, kết thúc lúc ${new Date(endTs).toLocaleString('vi-VN')}).`,
-                        label: `Hết hạn (${mins}p)`,
-                        tone: 'slate'
-                    };
+                    return { canTake: false, reason: 'Đã hết thời gian mở đề.', label: `Hết hạn (${mins}p)`, tone: 'slate' };
                 }
                 const remMin = Math.max(1, Math.ceil((endTs - nowTs) / 60000));
-                return {
-                    canTake: true,
-                    reason: '',
-                    label: `Mở trong ${mins}p (còn ~${remMin}p)`,
-                    tone: 'emerald'
-                };
+                return { canTake: true, reason: '', label: `Mở ${mins}p (còn ~${remMin}p)`, tone: 'emerald' };
             }
-
             if (mode === 'window') {
                 const openTs = exam.openAtTs ? Number(exam.openAtTs) : null;
                 const closeTs = exam.closeAtTs ? Number(exam.closeAtTs) : null;
-
                 if (openTs && nowTs < openTs) {
-                    return {
-                        canTake: false,
-                        reason: `Đề thi sẽ mở lúc ${new Date(openTs).toLocaleString('vi-VN')}.`,
-                        label: `Chưa mở (${new Date(openTs).toLocaleString('vi-VN')})`,
-                        tone: 'amber'
-                    };
+                    return { canTake: false, reason: 'Chưa tới giờ mở đề.', label: `Chưa mở (${new Date(openTs).toLocaleString('vi-VN')})`, tone: 'amber' };
                 }
                 if (closeTs && nowTs > closeTs) {
-                    return {
-                        canTake: false,
-                        reason: `Đề thi đã đóng lúc ${new Date(closeTs).toLocaleString('vi-VN')}.`,
-                        label: 'Đã đóng lịch',
-                        tone: 'slate'
-                    };
+                    return { canTake: false, reason: 'Đã quá giờ đóng đề.', label: 'Đã đóng lịch', tone: 'slate' };
                 }
-                return {
-                    canTake: true,
-                    reason: '',
-                    label: closeTs ? `Đang mở (đến ${new Date(closeTs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(closeTs).toLocaleDateString('vi-VN')})` : 'Đang mở',
-                    tone: 'emerald'
-                };
+                return { canTake: true, reason: '', label: 'Đang mở theo lịch', tone: 'emerald' };
             }
-
-            return {
-                canTake: true,
-                reason: '',
-                label: 'Đang mở thi',
-                tone: 'emerald'
-            };
+            return { canTake: true, reason: '', label: 'Đang mở thi', tone: 'emerald' };
         }
 
         function toggleScheduleInputs(prefix) {
@@ -937,7 +944,6 @@
             const isLocked = Boolean(document.getElementById('draft-exam-locked')?.checked);
             const scheduleMode = document.getElementById('draft-schedule-mode')?.value || 'always';
             const nowTs = Date.now();
-
             let windowDurationMinutes = null;
             let windowStartedAtTs = null;
             let openAtTs = null;
@@ -953,15 +959,7 @@
                     return { error: 'Thời điểm kết thúc phải lớn hơn thời điểm mở đề!' };
                 }
             }
-
-            return {
-                isLocked,
-                scheduleMode,
-                windowDurationMinutes,
-                windowStartedAtTs,
-                openAtTs,
-                closeAtTs
-            };
+            return { isLocked, scheduleMode, windowDurationMinutes, windowStartedAtTs, openAtTs, closeAtTs };
         }
 
         async function toggleQuickLockExam(examId) {
@@ -981,18 +979,15 @@
             const ex = cachedExams.find(e => e.id === examId);
             if (!ex) return;
             editingScheduleExamId = examId;
-
             document.getElementById('schedule-modal-exam-title').textContent = ex.title;
             document.getElementById('modal-exam-locked').checked = Boolean(ex.isLocked);
             const mode = ex.scheduleMode || 'always';
             document.getElementById('modal-schedule-mode').value = mode;
             document.getElementById('modal-duration-minutes').value = ex.windowDurationMinutes || 60;
             document.getElementById('modal-reset-start-now').checked = false;
-
             const now = Date.now();
             document.getElementById('modal-open-at').value = toDatetimeLocalValue(ex.openAtTs || now);
             document.getElementById('modal-close-at').value = toDatetimeLocalValue(ex.closeAtTs || (now + 3600000));
-
             toggleScheduleInputs('modal');
             const modal = document.getElementById('exam-schedule-modal');
             modal.classList.remove('hidden');
@@ -1010,11 +1005,9 @@
             if (!editingScheduleExamId) return;
             const ex = cachedExams.find(e => e.id === editingScheduleExamId);
             if (!ex) return;
-
             const isLocked = Boolean(document.getElementById('modal-exam-locked').checked);
             const scheduleMode = document.getElementById('modal-schedule-mode').value;
             const nowTs = Date.now();
-
             let windowDurationMinutes = null;
             let windowStartedAtTs = null;
             let openAtTs = null;
@@ -1035,18 +1028,430 @@
 
             try {
                 await rtdb.ref(`exams/${editingScheduleExamId}`).update({
-                    isLocked,
-                    scheduleMode,
-                    windowDurationMinutes,
-                    windowStartedAtTs,
-                    openAtTs,
-                    closeAtTs
+                    isLocked, scheduleMode, windowDurationMinutes, windowStartedAtTs, openAtTs, closeAtTs
                 });
                 closeExamScheduleModal();
                 showToast('Đã cập nhật cài đặt khóa & thời gian mở đề!', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi lưu cài đặt lịch mở đề trên Firebase!', 'error');
+                showToast('Lỗi lưu cài đặt lịch mở đề!', 'error');
+            }
+        }
+
+        // =========================================================================
+        // CHỈNH SỬA ĐỀ ĐÃ XUẤT BẢN & ĐỌC FILE ĐÁP ÁN WORD (.docx)
+        // =========================================================================
+        function openEditPublishedExamModal(examId) {
+            const ex = cachedExams.find(e => e.id === examId);
+            if (!ex) return;
+
+            editingPublishedExamId = examId;
+            editingExamTitle = ex.title || '';
+            editingExamDuration = parseInt(ex.durationMinutes, 10) || 45;
+            editingExamQuestions = Array.isArray(ex.questions)
+                ? ex.questions.map((q, idx) => normalizeQuestionItem(q, idx + 1))
+                : [];
+
+            document.getElementById('edit-exam-title-input').value = editingExamTitle;
+            document.getElementById('edit-exam-duration-input').value = editingExamDuration;
+            document.getElementById('word-answer-status').textContent = 'Chưa chọn file Word nào.';
+            document.getElementById('word-answer-raw-text').value = '';
+            document.getElementById('word-answer-file-input').value = '';
+
+            renderEditingExamQuestionsList();
+
+            const modal = document.getElementById('edit-published-exam-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeEditPublishedExamModal() {
+            editingPublishedExamId = null;
+            const modal = document.getElementById('edit-published-exam-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function addEditingQuestion(type = 'mcq') {
+            const nextNum = editingExamQuestions.length > 0
+                ? Math.max(...editingExamQuestions.map(q => Number(q.number) || 0)) + 1
+                : 1;
+            if (type === 'tf') {
+                editingExamQuestions.push({
+                    number: nextNum,
+                    type: 'tf',
+                    correctAnswer: 'Đúng',
+                    statements: createDefaultTfStatements(['a', 'b', 'c', 'd']),
+                    defaultNote: ''
+                });
+            } else if (type === 'short') {
+                editingExamQuestions.push({
+                    number: nextNum,
+                    type: 'short',
+                    correctAnswer: '',
+                    statements: [],
+                    defaultNote: ''
+                });
+            } else {
+                editingExamQuestions.push({
+                    number: nextNum,
+                    type: 'mcq',
+                    correctAnswer: 'A',
+                    statements: [],
+                    defaultNote: ''
+                });
+            }
+            renderEditingExamQuestionsList();
+        }
+
+        function removeEditingQuestion(idx) {
+            if (editingExamQuestions.length <= 1) {
+                showToast('Đề thi phải có ít nhất 1 câu hỏi!', 'warning');
+                return;
+            }
+            editingExamQuestions.splice(idx, 1);
+            renderEditingExamQuestionsList();
+        }
+
+        function setEditingQuestionType(idx, newType) {
+            const cur = editingExamQuestions[idx];
+            if (!cur) return;
+            if (newType === 'tf') {
+                editingExamQuestions[idx] = {
+                    ...cur,
+                    type: 'tf',
+                    statements: Array.isArray(cur.statements) && cur.statements.length > 0
+                        ? cur.statements
+                        : createDefaultTfStatements(['a', 'b', 'c', 'd']),
+                    correctAnswer: 'Đúng'
+                };
+            } else if (newType === 'short') {
+                editingExamQuestions[idx] = {
+                    ...cur,
+                    type: 'short',
+                    statements: [],
+                    correctAnswer: cur.type === 'short' ? (cur.correctAnswer || '') : ''
+                };
+            } else {
+                editingExamQuestions[idx] = {
+                    ...cur,
+                    type: 'mcq',
+                    statements: [],
+                    correctAnswer: ['A', 'B', 'C', 'D'].includes(cur.correctAnswer) ? cur.correctAnswer : 'A'
+                };
+            }
+            renderEditingExamQuestionsList();
+        }
+
+        function setEditingMcqAnswer(idx, ans) {
+            if (!editingExamQuestions[idx]) return;
+            editingExamQuestions[idx].correctAnswer = ans;
+            renderEditingExamQuestionsList();
+        }
+
+        function setEditingShortAnswer(idx, val) {
+            if (!editingExamQuestions[idx]) return;
+            editingExamQuestions[idx].correctAnswer = val;
+        }
+
+        function setEditingTfAnswer(qIdx, sIdx, val) {
+            const st = editingExamQuestions[qIdx]?.statements?.[sIdx];
+            if (!st) return;
+            st.correctAnswer = val;
+            if (sIdx === 0) editingExamQuestions[qIdx].correctAnswer = val;
+            renderEditingExamQuestionsList();
+        }
+
+        function addEditingTfStatement(qIdx) {
+            const q = editingExamQuestions[qIdx];
+            if (!q) return;
+            if (!Array.isArray(q.statements)) q.statements = [];
+            const nextIdx = q.statements.length;
+            const key = nextIdx < 26 ? String.fromCharCode(97 + nextIdx) : `y${nextIdx + 1}`;
+            q.statements.push({
+                key,
+                label: `Ý ${key})`,
+                text: '',
+                correctAnswer: 'Đúng',
+                defaultNote: ''
+            });
+            renderEditingExamQuestionsList();
+        }
+
+        function renderEditingExamQuestionsList() {
+            const container = document.getElementById('edit-exam-questions-list');
+            if (!container) return;
+
+            container.innerHTML = editingExamQuestions.map((rawQ, idx) => {
+                const q = normalizeQuestionItem(rawQ, idx + 1);
+                editingExamQuestions[idx] = q;
+
+                if (q.type === 'mcq') {
+                    return `
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                <select onchange="setEditingQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
+                                    <option value="mcq" selected>4 Đáp án (A/B/C/D)</option>
+                                    <option value="tf">Đúng / Sai từng ý</option>
+                                    <option value="short">Trả lời ngắn</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                ${['A', 'B', 'C', 'D'].map(opt => `
+                                    <button type="button" onclick="setEditingMcqAnswer(${idx}, '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold border ${q.correctAnswer === opt ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}">${opt}</button>
+                                `).join('')}
+                                <button type="button" onclick="removeEditingQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (q.type === 'short') {
+                    return `
+                        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                <select onchange="setEditingQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
+                                    <option value="mcq">4 Đáp án (A/B/C/D)</option>
+                                    <option value="tf">Đúng / Sai từng ý</option>
+                                    <option value="short" selected>Trả lời ngắn</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-2 flex-1 sm:max-w-xs">
+                                <input type="text" value="${escapeHtml(q.correctAnswer || '')}" oninput="setEditingShortAnswer(${idx}, this.value)" placeholder="Đáp án đúng..." class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900">
+                                <button type="button" onclick="removeEditingQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/35 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                <select onchange="setEditingQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
+                                    <option value="mcq">4 Đáp án (A/B/C/D)</option>
+                                    <option value="tf" selected>Đúng / Sai từng ý</option>
+                                    <option value="short">Trả lời ngắn</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="addEditingTfStatement(${idx})" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold">+ Thêm ý</button>
+                                <button type="button" onclick="removeEditingQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 pl-2 border-l-2 border-indigo-300">
+                            ${q.statements.map((st, sIdx) => `
+                                <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-indigo-950">${escapeHtml(st.label || `Ý ${st.key})`)}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        ${['Đúng', 'Sai'].map(val => `
+                                            <button type="button" onclick="setEditingTfAnswer(${idx}, ${sIdx}, '${val}')" class="px-2.5 py-0.5 rounded text-xs font-bold border ${st.correctAnswer === val ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}">${val}</button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleWordAnswerFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!window.mammoth) {
+                showToast('Không tải được thư viện đọc file Word (mammoth.js)!', 'error');
+                return;
+            }
+
+            const statusEl = document.getElementById('word-answer-status');
+            statusEl.textContent = `Đang đọc file "${file.name}"...`;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const result = await window.mammoth.extractRawText({ arrayBuffer });
+                const text = String(result?.value || '').trim();
+                document.getElementById('word-answer-raw-text').value = text;
+                statusEl.textContent = `Đã đọc file "${file.name}". Đang cập nhật đáp án...`;
+                applyParsedWordAnswersToEditingExam(true);
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = 'Lỗi đọc file Word (.docx). Hãy kiểm tra lại file.';
+                showToast('Lỗi đọc file Word (.docx)!', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function normalizeTfBoolToken(rawToken) {
+            const t = String(rawToken || '')
+                .toLowerCase()
+                .replace(/[\.\,\;\:\)\(\[\]]/g, '')
+                .trim();
+            if (['đúng', 'dung', 'đ', 'true', 't'].includes(t)) return 'Đúng';
+            if (['sai', 's', 'false', 'f'].includes(t)) return 'Sai';
+            return null;
+        }
+
+        function parseWordAnswerKeyEntries(rawText) {
+            const text = String(rawText || '').replace(/\r\n/g, '\n');
+            const entries = new Map();
+
+            // Tách theo các mốc "câu <số>"
+            const qMatches = [];
+            const regex = /(?:^|\n|[\s;])câu\s+(\d+)\s*[:\.\-)]?/gi;
+            let m;
+            while ((m = regex.exec(text)) !== null) {
+                qMatches.push({
+                    num: parseInt(m[1], 10),
+                    start: m.index + m[0].length,
+                    fullMatchStart: m.index
+                });
+            }
+
+            for (let i = 0; i < qMatches.length; i++) {
+                const cur = qMatches[i];
+                const end = i + 1 < qMatches.length ? qMatches[i + 1].fullMatchStart : text.length;
+                const chunk = text.slice(cur.start, end).trim();
+                if (!chunk) continue;
+
+                // Kiểm tra dạng nhiều ý: "ý a đúng , ý b sai" hoặc "a: đúng; b: sai"
+                const stmtMatches = [];
+                const stmtRegex = /(?:ý\s*)?([a-dA-D])\s*[:\.\-\)]?\s*(đúng|dung|sai|đ|s|true|false)\b/gi;
+                let sm;
+                while ((sm = stmtRegex.exec(chunk)) !== null) {
+                    const key = sm[1].toLowerCase();
+                    const val = normalizeTfBoolToken(sm[2]);
+                    if (val) {
+                        stmtMatches.push({ key, val });
+                    }
+                }
+
+                if (stmtMatches.length > 0) {
+                    const stmtMap = {};
+                    stmtMatches.forEach(item => {
+                        stmtMap[item.key] = item.val;
+                    });
+                    entries.set(cur.num, { kind: 'tf', statements: stmtMap });
+                    continue;
+                }
+
+                // Kiểm tra đáp án trắc nghiệm 4 lựa chọn A/B/C/D
+                const mcqMatch = chunk.match(/^\s*([a-dA-D])\b/);
+                if (mcqMatch) {
+                    entries.set(cur.num, { kind: 'mcq', answer: mcqMatch[1].toUpperCase() });
+                    continue;
+                }
+
+                // Trả lời ngắn
+                const cleanedShort = chunk.replace(/^[:=\-\s]+/, '').trim();
+                if (cleanedShort) {
+                    entries.set(cur.num, { kind: 'short', answer: cleanedShort });
+                }
+            }
+
+            return entries;
+        }
+
+        function applyParsedWordAnswersToEditingExam(fromUpload = false) {
+            const rawText = document.getElementById('word-answer-raw-text')?.value || '';
+            const entries = parseWordAnswerKeyEntries(rawText);
+
+            if (entries.size === 0) {
+                showToast('Không tìm thấy dòng đáp án dạng "câu 1 : A" hoặc "Câu 3 : ý a đúng , ý b sai"!', 'warning');
+                return;
+            }
+
+            let updatedCount = 0;
+            entries.forEach((entry, qNum) => {
+                let qIdx = editingExamQuestions.findIndex(q => Number(q.number) === Number(qNum));
+                if (qIdx === -1) {
+                    editingExamQuestions.push({
+                        number: Number(qNum),
+                        type: entry.kind === 'tf' ? 'tf' : (entry.kind === 'short' ? 'short' : 'mcq'),
+                        correctAnswer: entry.kind === 'tf' ? 'Đúng' : (entry.answer || 'A'),
+                        statements: entry.kind === 'tf' ? createDefaultTfStatements(Object.keys(entry.statements || {})) : [],
+                        defaultNote: ''
+                    });
+                    qIdx = editingExamQuestions.length - 1;
+                }
+
+                const targetQ = editingExamQuestions[qIdx];
+                if (entry.kind === 'tf') {
+                    targetQ.type = 'tf';
+                    const keys = Object.keys(entry.statements || {});
+                    const existingStmts = Array.isArray(targetQ.statements) && targetQ.statements.length > 0
+                        ? targetQ.statements
+                        : createDefaultTfStatements(keys.length > 0 ? keys : ['a', 'b', 'c', 'd']);
+
+                    keys.forEach((k) => {
+                        const val = entry.statements[k];
+                        const found = existingStmts.find(s => String(s.key || '').toLowerCase() === k);
+                        if (found) {
+                            found.correctAnswer = val;
+                        } else {
+                            existingStmts.push({
+                                key: k,
+                                label: `Ý ${k})`,
+                                text: '',
+                                correctAnswer: val,
+                                defaultNote: ''
+                            });
+                        }
+                    });
+                    targetQ.statements = existingStmts;
+                    targetQ.correctAnswer = existingStmts[0]?.correctAnswer || 'Đúng';
+                    updatedCount++;
+                } else if (entry.kind === 'mcq') {
+                    targetQ.type = 'mcq';
+                    targetQ.statements = [];
+                    targetQ.correctAnswer = entry.answer;
+                    updatedCount++;
+                } else if (entry.kind === 'short') {
+                    targetQ.type = 'short';
+                    targetQ.statements = [];
+                    targetQ.correctAnswer = entry.answer;
+                    updatedCount++;
+                }
+            });
+
+            editingExamQuestions.sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
+            renderEditingExamQuestionsList();
+
+            const statusEl = document.getElementById('word-answer-status');
+            if (statusEl) {
+                statusEl.textContent = `Đã đọc và cập nhật đáp án cho ${updatedCount} câu hỏi (nhớ bấm "Lưu thay đổi đề & Đáp án" để lưu lên hệ thống).`;
+            }
+            if (!fromUpload) {
+                showToast(`Đã cập nhật đáp án cho ${updatedCount} câu hỏi!`, 'success');
+            }
+        }
+
+        async function saveEditedPublishedExam() {
+            if (!editingPublishedExamId) return;
+            const title = document.getElementById('edit-exam-title-input').value.trim();
+            const duration = parseInt(document.getElementById('edit-exam-duration-input').value, 10) || 45;
+
+            if (!title) {
+                showToast('Tên đề thi không được để trống!', 'warning');
+                return;
+            }
+
+            try {
+                await rtdb.ref(`exams/${editingPublishedExamId}`).update({
+                    title,
+                    durationMinutes: duration,
+                    questions: editingExamQuestions
+                });
+                closeEditPublishedExamModal();
+                showToast('Đã lưu cập nhật đề thi & đáp án thật thành công!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi khi lưu chỉnh sửa đề lên Firebase!', 'error');
             }
         }
 
@@ -1086,7 +1491,7 @@
                 syncCurrentAdminSessionWithCloud();
             }, (err) => {
                 console.error(err);
-                showToast('Lỗi đọc dữ liệu Admin từ Firebase. Kiểm tra Rules Realtime Database!', 'error');
+                showToast('Lỗi đọc dữ liệu Admin từ Firebase.', 'error');
             });
 
             rtdb.ref('students').on('value', (snap) => {
@@ -1122,7 +1527,6 @@
                 handleAdminLogout(true);
                 return;
             }
-
             if (cloudAcc.disabled) {
                 showToast('Tài khoản Admin của bạn đã bị Admin Server vô hiệu hóa!', 'warning');
                 handleAdminLogout(true);
@@ -1179,24 +1583,11 @@
                             updatedAt: firebase.database.ServerValue.TIMESTAMP
                         });
                     }
-                    await hbRef.onDisconnect().update({
-                        status: 'offline',
-                        lastSeen: firebase.database.ServerValue.TIMESTAMP
-                    });
-                    await hbRef.set({
-                        user: username,
-                        status: 'online',
-                        activeTab: currentAdminTab,
-                        lastSeen: firebase.database.ServerValue.TIMESTAMP
-                    });
+                    await hbRef.onDisconnect().update({ status: 'offline', lastSeen: firebase.database.ServerValue.TIMESTAMP });
+                    await hbRef.set({ user: username, status: 'online', activeTab: currentAdminTab, lastSeen: firebase.database.ServerValue.TIMESTAMP });
                 } else {
                     await hbRef.onDisconnect().cancel();
-                    await hbRef.set({
-                        user: username,
-                        status: 'offline',
-                        activeTab: currentAdminTab,
-                        lastSeen: firebase.database.ServerValue.TIMESTAMP
-                    });
+                    await hbRef.set({ user: username, status: 'offline', activeTab: currentAdminTab, lastSeen: firebase.database.ServerValue.TIMESTAMP });
                 }
             } catch (_) {}
         }
@@ -1247,15 +1638,11 @@
             if (!currentAdminSession?.user) return;
             const curPwd = document.getElementById('current-admin-pwd-input').value;
             const newPwd = document.getElementById('new-admin-pwd-input').value;
-
-            const target = getAllAdminAccounts().find(
-                a => String(a.user).toLowerCase() === String(currentAdminSession.user).toLowerCase()
-            );
+            const target = getAllAdminAccounts().find(a => String(a.user).toLowerCase() === String(currentAdminSession.user).toLowerCase());
             if (!target || target.pass !== curPwd) {
                 showToast('Mật khẩu hiện tại không đúng!', 'error');
                 return;
             }
-
             const key = encodeAccountKey(target.user);
             try {
                 await rtdb.ref(`admins/${key}/pass`).set(newPwd);
@@ -1265,7 +1652,7 @@
                 showToast('Đã đổi mật khẩu Admin thành công!', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi cập nhật mật khẩu trên Firebase!', 'error');
+                showToast('Lỗi cập nhật mật khẩu!', 'error');
             }
         }
 
@@ -1275,33 +1662,23 @@
             const pid = document.getElementById('forgot-admin-pid-input').value.trim().toUpperCase();
             const pin = document.getElementById('forgot-admin-pin-input').value.trim();
             const newPwd = document.getElementById('forgot-admin-new-pwd-input').value;
-
-            const target = getAllAdminAccounts().find(
-                a => String(a.user).toLowerCase() === u.toLowerCase() &&
-                     String(a.privateId).toUpperCase() === pid
-            );
+            const target = getAllAdminAccounts().find(a => String(a.user).toLowerCase() === u.toLowerCase() && String(a.privateId).toUpperCase() === pid);
             if (!target) {
                 showToast('Không tìm thấy tài khoản Admin khớp với ID Private này!', 'error');
                 return;
             }
-
             if (target.recoveryPin && String(target.recoveryPin).trim() !== pin) {
                 showToast('Mã PIN khôi phục không đúng!', 'error');
                 return;
             }
-
             const key = encodeAccountKey(target.user);
             try {
                 await rtdb.ref(`admins/${key}/pass`).set(newPwd);
-                document.getElementById('forgot-admin-user-input').value = '';
-                document.getElementById('forgot-admin-pid-input').value = '';
-                document.getElementById('forgot-admin-pin-input').value = '';
-                document.getElementById('forgot-admin-new-pwd-input').value = '';
                 closePasswordModal();
                 showToast('Đã đặt lại mật khẩu mới! Vui lòng đăng nhập lại.', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi đặt lại mật khẩu trên Firebase!', 'error');
+                showToast('Lỗi đặt lại mật khẩu!', 'error');
             }
         }
 
@@ -1320,16 +1697,12 @@
             const errEl = document.getElementById('admin-login-error');
             const submitBtn = document.getElementById('admin-login-submit-btn');
 
-            const allAccounts = getAllAdminAccounts();
-            const matched = allAccounts.find(
-                acc => String(acc.user).toLowerCase() === u.toLowerCase() && acc.pass === p
-            );
+            const matched = getAllAdminAccounts().find(acc => String(acc.user).toLowerCase() === u.toLowerCase() && acc.pass === p);
             if (!matched) {
                 errEl.textContent = 'Tài khoản chưa được Admin Server cấp hoặc sai tài khoản / mật khẩu!';
                 errEl.classList.remove('hidden');
                 return;
             }
-
             if (matched.disabled) {
                 errEl.textContent = 'Tài khoản Admin này đã bị Admin Server vô hiệu hóa!';
                 errEl.classList.remove('hidden');
@@ -1338,14 +1711,12 @@
 
             submitBtn.disabled = true;
             submitBtn.textContent = 'Đang kiểm tra trạng thái đăng nhập...';
-
             const allowed = await acquireAdminSessionForNewLogin(matched.user);
-
             submitBtn.disabled = false;
             submitBtn.textContent = 'Đăng nhập trang Admin';
 
             if (!allowed) {
-                errEl.textContent = 'Tài khoản này đang được đăng nhập trên thiết bị khác! Không thể đăng nhập thêm máy mới.';
+                errEl.textContent = 'Tài khoản này đang được đăng nhập trên thiết bị khác!';
                 errEl.classList.remove('hidden');
                 return;
             }
@@ -1368,9 +1739,7 @@
 
         async function handleAdminLogout(skipCloudWrite = false) {
             const activeUser = currentAdminSession?.user;
-            if (activeUser && !skipCloudWrite) {
-                await writeHeartbeatOnce(activeUser, false);
-            }
+            if (activeUser && !skipCloudWrite) await writeHeartbeatOnce(activeUser, false);
             await releaseAdminSessionIfOwner(activeUser);
             stopAdminHeartbeat();
             localStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
@@ -1392,14 +1761,6 @@
                             applyAdminAuthState(true);
                             startAdminHeartbeat(parsed.user);
                             return true;
-                        } else {
-                            localStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
-                            localStorage.removeItem(ADMIN_SESSION_ID_KEY);
-                            const errEl = document.getElementById('admin-login-error');
-                            if (errEl) {
-                                errEl.textContent = 'Tài khoản này đang được sử dụng trên thiết bị khác.';
-                                errEl.classList.remove('hidden');
-                            }
                         }
                     }
                 }
@@ -1416,7 +1777,7 @@
         });
 
         // =========================================================================
-        // QUẢN LÝ & THEO DÕI TRẠNG THÁI HỌC SINH THEO ID PRIVATE (FIREBASE)
+        // QUẢN LÝ & THEO DÕI HỌC SINH
         // =========================================================================
         function getAllIssuedStudents() {
             return Object.values(studentsMap || {}).filter(s => s && s.user && s.adminPrivateId);
@@ -1434,76 +1795,51 @@
             const pid = String(stu.adminPrivateId || '').toUpperCase();
             const stuKey = encodeStudentKey(pid, stu.user);
             const hb = studentHeartbeatsMap[stuKey] || Object.values(studentHeartbeatsMap || {}).find(
-                h => h &&
-                     String(h.adminPrivateId || '').toUpperCase() === pid &&
-                     String(h.user || '').toLowerCase() === String(stu.user || '').toLowerCase()
+                h => h && String(h.adminPrivateId || '').toUpperCase() === pid && String(h.user || '').toLowerCase() === String(stu.user || '').toLowerCase()
             );
-
             const now = getEstimatedServerNow();
             const lastSeen = Number(hb?.lastSeen) || 0;
             const isOnline = Boolean(hb && hb.status === 'online' && lastSeen > 0 && (now - lastSeen) <= STUDENT_ONLINE_WINDOW_MS);
 
             if (!isOnline) {
                 return {
-                    isOnline: false,
-                    isTesting: false,
-                    badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Ngoại tuyến</span>`,
+                    isOnline: false, isTesting: false,
+                    badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold">Ngoại tuyến</span>`,
                     activityText: lastSeen ? `Hoạt động cuối: ${new Date(lastSeen).toLocaleTimeString('vi-VN')}` : 'Chưa từng đăng nhập'
                 };
             }
-
             if (hb.currentView === 'exam-room' && hb.examTitle) {
-                const prog = hb.totalQuestions ? ` (${hb.answeredCount || 0}/${hb.totalQuestions} câu)` : '';
+                const prog = hb.totalQuestions ? ` (${hb.answeredCount || 0}/${hb.totalQuestions})` : '';
                 return {
-                    isOnline: true,
-                    isTesting: true,
-                    badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping"></span>Đang làm bài</span>`,
+                    isOnline: true, isTesting: true,
+                    badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">Đang làm bài</span>`,
                     activityText: `Đề: ${hb.examTitle}${prog}`
                 };
             }
-
-            const viewLabelMap = {
-                lobby: 'Đang ở danh sách đề thi',
-                history: 'Đang xem lịch sử & nhận xét'
-            };
             return {
-                isOnline: true,
-                isTesting: false,
-                badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Đang online</span>`,
-                activityText: viewLabelMap[hb.currentView] || 'Đang trực tuyến'
+                isOnline: true, isTesting: false,
+                badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Đang online</span>`,
+                activityText: 'Đang trực tuyến'
             };
         }
 
         function generateRandomStudentPassword() {
             const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
             let pass = '';
-            for (let i = 0; i < 6; i++) {
-                pass += chars[Math.floor(Math.random() * chars.length)];
-            }
+            for (let i = 0; i < 6; i++) pass += chars[Math.floor(Math.random() * chars.length)];
             document.getElementById('new-stu-password').value = pass;
         }
 
         async function handleCreateStudentAccount(e) {
             e.preventDefault();
             const myPid = String(currentAdminSession?.privateId || '').toUpperCase();
-            if (!myPid) {
-                showToast('Vui lòng đăng nhập Admin trước khi cấp tài khoản!', 'error');
-                return;
-            }
-
+            if (!myPid) return;
             const fullName = document.getElementById('new-stu-fullname').value.trim();
             const user = document.getElementById('new-stu-username').value.trim();
             const pass = document.getElementById('new-stu-password').value.trim();
+            if (!fullName || !user || !pass) return;
 
-            if (!fullName || !user || !pass) {
-                showToast('Vui lòng điền đầy đủ Họ tên, Tài khoản và Mật khẩu!', 'warning');
-                return;
-            }
-
-            const duplicate = getAllIssuedStudents().some(
-                s => String(s.user).toLowerCase() === user.toLowerCase() &&
-                     String(s.adminPrivateId).toUpperCase() === myPid
-            );
+            const duplicate = getAllIssuedStudents().some(s => String(s.user).toLowerCase() === user.toLowerCase() && String(s.adminPrivateId).toUpperCase() === myPid);
             if (duplicate) {
                 showToast(`Tài khoản "${user}" đã tồn tại dưới ID Private ${myPid}!`, 'error');
                 return;
@@ -1511,27 +1847,19 @@
 
             const stuId = 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             const stuKey = encodeStudentKey(myPid, user);
-            const newRecord = {
-                id: stuId,
-                fullName: fullName,
-                user: user,
-                pass: pass,
-                adminPrivateId: myPid,
-                createdByAdmin: currentAdminSession?.user || '',
-                disabled: false,
-                createdAtTs: Date.now(),
-                createdAt: new Date().toLocaleString('vi-VN')
-            };
-
             try {
-                await rtdb.ref(`students/${stuKey}`).set(newRecord);
+                await rtdb.ref(`students/${stuKey}`).set({
+                    id: stuId, fullName, user, pass, adminPrivateId: myPid,
+                    createdByAdmin: currentAdminSession?.user || '', disabled: false,
+                    createdAtTs: Date.now(), createdAt: new Date().toLocaleString('vi-VN')
+                });
                 document.getElementById('new-stu-fullname').value = '';
                 document.getElementById('new-stu-username').value = '';
                 document.getElementById('new-stu-password').value = '';
-                showToast(`Đã cấp tài khoản học sinh "${user}" (ID: ${myPid}) lên Firebase!`, 'success');
+                showToast(`Đã cấp tài khoản học sinh "${user}"!`, 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi cấp tài khoản học sinh trên Firebase!', 'error');
+                showToast('Lỗi cấp tài khoản học sinh!', 'error');
             }
         }
 
@@ -1544,41 +1872,21 @@
 
         async function toggleDisableStudentAccount(stuId) {
             const key = findStudentFirebaseKey(stuId);
-            if (!key) return;
-            const item = studentsMap[key];
-            if (!item) return;
-
-            const nextDisabled = !item.disabled;
-            try {
-                await rtdb.ref(`students/${key}/disabled`).set(nextDisabled);
-                showToast(
-                    nextDisabled ? `Đã vô hiệu hóa học sinh "${item.user}".` : `Đã kích hoạt lại tài khoản học sinh "${item.user}".`,
-                    'info'
-                );
-            } catch (err) {
-                console.error(err);
-                showToast('Lỗi cập nhật tài khoản học sinh trên Firebase!', 'error');
-            }
+            if (!key || !studentsMap[key]) return;
+            await rtdb.ref(`students/${key}/disabled`).set(!studentsMap[key].disabled);
         }
 
         function deleteStudentAccount(stuId) {
             const key = findStudentFirebaseKey(stuId);
             if (!key) return;
             showCustomConfirm('Xóa tài khoản học sinh', 'Bạn có chắc chắn muốn xóa tài khoản học sinh này?', async () => {
-                try {
-                    await rtdb.ref(`students/${key}`).remove();
-                    showToast('Đã xóa tài khoản học sinh.', 'info');
-                } catch (err) {
-                    console.error(err);
-                    showToast('Lỗi xóa tài khoản học sinh trên Firebase!', 'error');
-                }
+                await rtdb.ref(`students/${key}`).remove();
             });
         }
 
         function copyStudentLoginInfo(user, pass, pid) {
-            const text = `Tài khoản: ${user} | Mật khẩu: ${pass} | ID Private: ${pid}`;
-            navigator.clipboard?.writeText(text);
-            showToast('Đã sao chép thông tin đăng nhập của học sinh!', 'info');
+            navigator.clipboard?.writeText(`Tài khoản: ${user} | Mật khẩu: ${pass} | ID Private: ${pid}`);
+            showToast('Đã sao chép thông tin đăng nhập!', 'info');
         }
 
         function renderManagedStudentsList() {
@@ -1592,15 +1900,9 @@
             if (badge) badge.textContent = allList.length;
             if (!container) return;
 
-            const enriched = allList.map(stu => ({
-                stu,
-                live: getStudentLiveStatusInfo(stu)
-            }));
-
-            const onlineCount = enriched.filter(x => x.live.isOnline).length;
-            const testingCount = enriched.filter(x => x.live.isTesting).length;
-            if (onlineEl) onlineEl.textContent = onlineCount;
-            if (testingEl) testingEl.textContent = testingCount;
+            const enriched = allList.map(stu => ({ stu, live: getStudentLiveStatusInfo(stu) }));
+            if (onlineEl) onlineEl.textContent = enriched.filter(x => x.live.isOnline).length;
+            if (testingEl) testingEl.textContent = enriched.filter(x => x.live.isTesting).length;
 
             const filtered = enriched.filter(({ live }) => {
                 if (filterVal === 'online') return live.isOnline;
@@ -1610,13 +1912,7 @@
             });
 
             if (filtered.length === 0) {
-                container.innerHTML = `
-                    <div class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 text-xs">
-                        ${allList.length === 0
-                            ? 'Chưa có tài khoản học sinh nào được cấp dưới ID Private của bạn. Hãy điền form bên trái để cấp tài khoản mới.'
-                            : 'Không có học sinh nào khớp với bộ lọc trạng thái hiện tại.'}
-                    </div>
-                `;
+                container.innerHTML = `<div class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 text-xs">Chưa có học sinh nào khớp với bộ lọc.</div>`;
                 return;
             }
 
@@ -1627,44 +1923,32 @@
                             <span class="font-bold text-sm text-slate-900">${escapeHtml(stu.fullName)}</span>
                             ${live.badgeHtml}
                             <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-mono font-bold">${escapeHtml(stu.adminPrivateId)}</span>
-                            ${stu.disabled
-                                ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">Vô hiệu hóa</span>`
-                                : ''}
                         </div>
-                        <div class="mt-1 text-xs text-indigo-700 font-medium truncate">
-                            ${escapeHtml(live.activityText)}
-                        </div>
+                        <div class="mt-1 text-xs text-indigo-700 font-medium truncate">${escapeHtml(live.activityText)}</div>
                         <div class="mt-1 text-xs text-slate-600 flex flex-wrap items-center gap-3 font-mono">
                             <span>TK: <strong class="text-indigo-700">${escapeHtml(stu.user)}</strong></span>
                             <span>MK: <strong class="text-emerald-700">${escapeHtml(stu.pass)}</strong></span>
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="copyStudentLoginInfo('${escapeHtml(stu.user)}', '${escapeHtml(stu.pass)}', '${escapeHtml(stu.adminPrivateId)}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-xs font-semibold transition">
-                            Copy
-                        </button>
-                        <button type="button" onclick="toggleDisableStudentAccount('${escapeHtml(stu.id)}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${stu.disabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
-                            ${stu.disabled ? 'Bật lại' : 'Vô hiệu hóa'}
-                        </button>
-                        <button type="button" onclick="deleteStudentAccount('${escapeHtml(stu.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-semibold transition">
-                            Xóa
-                        </button>
+                        <button type="button" onclick="copyStudentLoginInfo('${escapeHtml(stu.user)}', '${escapeHtml(stu.pass)}', '${escapeHtml(stu.adminPrivateId)}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-xs font-semibold">Copy</button>
+                        <button type="button" onclick="toggleDisableStudentAccount('${escapeHtml(stu.id)}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${stu.disabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${stu.disabled ? 'Bật lại' : 'Khóa'}</button>
+                        <button type="button" onclick="deleteStudentAccount('${escapeHtml(stu.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Xóa</button>
                     </div>
                 </div>
             `).join('');
         }
 
         // =========================================================================
-        // ĐỒNG BỘ KHO ĐỀ & BÀI NỘP QUA FIREBASE REALTIME DATABASE
+        // ĐỒNG BỘ KHO ĐỀ & BÀI NỘP
         // =========================================================================
         function syncSubmissionExamFilterOptions() {
             const select = document.getElementById('sub-filter-exam');
             if (!select) return;
             const prev = select.value;
-            const optionsHtml = `<option value="">Tất cả đề thi</option>` + cachedExams.map(ex =>
+            select.innerHTML = `<option value="">Tất cả đề thi</option>` + cachedExams.map(ex =>
                 `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.title)}</option>`
             ).join('');
-            select.innerHTML = optionsHtml;
             if (prev && Array.from(select.options).some(o => o.value === prev)) {
                 select.value = prev;
             }
@@ -1675,15 +1959,10 @@
             const allExams = Object.values(examsMap || {}).filter(Boolean);
             const allSubs = Object.values(submissionsMap || {}).filter(Boolean);
 
-            const exams = myPid
-                ? allExams.filter(ex => String(ex.adminPrivateId || '').toUpperCase() === myPid)
-                : [];
-            const subs = myPid
-                ? allSubs.filter(s => String(s.adminPrivateId || '').toUpperCase() === myPid)
-                : [];
-
-            exams.sort((a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0));
-            subs.sort((a, b) => (b.submittedAtTs || 0) - (a.submittedAtTs || 0));
+            const exams = (myPid ? allExams.filter(ex => String(ex.adminPrivateId || '').toUpperCase() === myPid) : [])
+                .sort((a, b) => (b.createdAtTs || 0) - (a.createdAtTs || 0));
+            const subs = (myPid ? allSubs.filter(s => String(s.adminPrivateId || '').toUpperCase() === myPid) : [])
+                .sort((a, b) => (b.submittedAtTs || 0) - (a.submittedAtTs || 0));
 
             cachedExams = exams;
             cachedSubmissions = subs;
@@ -1719,12 +1998,8 @@
             attachAdminRealtimeListeners();
             checkAdminAuthOnLoad();
             scheduleBadgeTimer = setInterval(() => {
-                if (currentAdminTab === 'manage' && cachedExams.length > 0) {
-                    renderManagedExamsGrid();
-                }
-                if (currentAdminTab === 'students') {
-                    renderManagedStudentsList();
-                }
+                if (currentAdminTab === 'manage' && cachedExams.length > 0) renderManagedExamsGrid();
+                if (currentAdminTab === 'students') renderManagedStudentsList();
             }, 5000);
         });
 
@@ -1754,7 +2029,6 @@
             document.getElementById('modal-message').textContent = message;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-
             const cleanup = () => {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
@@ -1788,7 +2062,7 @@
         }
 
         // =========================================================================
-        // TẢI FILE ĐỀ & TỰ ĐỘNG ĐỌC CHỮ (OCR) -> ĐẾM CÂU -> TÁCH Ý ĐÚNG/SAI
+        // TẢI FILE ĐỀ & CHỈ TỰ ĐỘNG ĐỌC CÂU TRẮC NGHIỆM 4 ĐÁP ÁN LÊN PHIẾU
         // =========================================================================
         async function handleExamFileUpload(event) {
             const files = Array.from(event.target.files || []);
@@ -1827,11 +2101,11 @@
                 }
 
                 renderAdminPreviewPage();
-                showToast(`Đã tải xong ${draftPages.length} trang đề. Đang tự động đọc đề...`, 'info');
-                await scanAllDraftPagesAndBuildSheet(true);
+                showToast(`Đã tải xong ${draftPages.length} trang đề. Đang lọc câu trắc nghiệm 4 đáp án...`, 'info');
+                await scanAllDraftPagesAndBuildMcqSheet(true);
             } catch (err) {
                 console.error(err);
-                showToast('Có lỗi khi đọc file đề. Vui lòng thử lại!', 'error');
+                showToast('Có lỗi khi đọc file đề!', 'error');
             } finally {
                 progressEl.classList.add('hidden');
                 event.target.value = '';
@@ -1852,7 +2126,6 @@
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             const totalPages = pdf.numPages;
             const pages = [];
-
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
                 if (onProgress) onProgress(pageNum, totalPages);
                 const page = await pdf.getPage(pageNum);
@@ -1861,10 +2134,8 @@
                 const ctx = canvas.getContext('2d');
                 canvas.width = viewport.width;
                 canvas.height = viewport.height;
-
-                await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-                pages.push({ pageNumber: pageNum, dataUrl });
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                pages.push({ pageNumber: pageNum, dataUrl: canvas.toDataURL('image/jpeg', 0.88) });
             }
             return pages;
         }
@@ -1875,35 +2146,7 @@
             return String(res?.data?.text || '').trim();
         }
 
-        async function scanCurrentDraftPageOnly() {
-            if (draftPages.length === 0) {
-                showToast('Chưa có trang đề nào để đọc!', 'warning');
-                return;
-            }
-            if (isOcrScanning) return;
-            isOcrScanning = true;
-            const progressEl = document.getElementById('upload-progress-text');
-            progressEl.classList.remove('hidden');
-            progressEl.textContent = `Đang đọc chữ trang ${draftPreviewPageIdx + 1}/${draftPages.length}...`;
-
-            try {
-                const page = draftPages[draftPreviewPageIdx];
-                const text = await runOcrOnImageDataUrl(page.dataUrl);
-                draftOcrText = text;
-                const ta = document.getElementById('ocr-extracted-text');
-                if (ta) ta.value = text;
-                parseExamTextToDraftQuestions(text);
-                showToast(`Đã đọc trang ${draftPreviewPageIdx + 1} và cập nhật phiếu trả lời!`, 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('Lỗi khi đọc chữ trang đề (OCR)!', 'error');
-            } finally {
-                isOcrScanning = false;
-                progressEl.classList.add('hidden');
-            }
-        }
-
-        async function scanAllDraftPagesAndBuildSheet(silent = false) {
+        async function scanAllDraftPagesAndBuildMcqSheet(silent = false) {
             if (draftPages.length === 0) {
                 if (!silent) showToast('Vui lòng tải file PDF hoặc ảnh đề thi trước!', 'warning');
                 return;
@@ -1916,19 +2159,15 @@
             if (btn) btn.disabled = true;
             if (progressEl) {
                 progressEl.classList.remove('hidden');
-                progressEl.textContent = 'Đang khởi tạo bộ đọc chữ tiếng Việt & đếm câu hỏi...';
+                progressEl.textContent = 'Đang đọc chữ & lọc câu trắc nghiệm 4 đáp án...';
             }
 
             try {
                 const chunks = [];
                 for (let i = 0; i < draftPages.length; i++) {
-                    if (progressEl) {
-                        progressEl.textContent = `Đang đọc chữ trang ${i + 1}/${draftPages.length}...`;
-                    }
+                    if (progressEl) progressEl.textContent = `Đang đọc trang ${i + 1}/${draftPages.length}...`;
                     const pageText = await runOcrOnImageDataUrl(draftPages[i].dataUrl);
-                    if (pageText) {
-                        chunks.push(`--- Trang ${i + 1} ---\n${pageText}`);
-                    }
+                    if (pageText) chunks.push(pageText);
                 }
 
                 const combinedText = chunks.join('\n\n');
@@ -1936,13 +2175,13 @@
                 const ta = document.getElementById('ocr-extracted-text');
                 if (ta) ta.value = combinedText;
 
-                const parsedCount = parseExamTextToDraftQuestions(combinedText);
+                const mcqCount = parseOnlyFourOptionMcqToDraftSheet(combinedText);
                 if (!silent) {
-                    showToast(`Đã đọc đề và tự sinh ${parsedCount} câu hỏi lên phiếu trả lời!`, 'success');
+                    showToast(`Đã đưa ${mcqCount} câu trắc nghiệm 4 đáp án lên phiếu!`, 'success');
                 }
             } catch (err) {
                 console.error(err);
-                showToast('Không thể đọc chữ tự động. Bạn vẫn có thể nhập số câu hoặc thêm tay.', 'error');
+                showToast('Lỗi khi đọc chữ tự động!', 'error');
             } finally {
                 isOcrScanning = false;
                 if (btn) btn.disabled = false;
@@ -1950,72 +2189,18 @@
             }
         }
 
-        function rebuildSheetFromOcrText() {
+        function rebuildMcqSheetFromOcrText() {
             const ta = document.getElementById('ocr-extracted-text');
             const text = (ta ? ta.value : draftOcrText) || '';
             draftOcrText = text;
-            const count = parseExamTextToDraftQuestions(text);
-            showToast(`Đã cập nhật ${count} câu hỏi từ nội dung chữ của đề!`, 'success');
+            const count = parseOnlyFourOptionMcqToDraftSheet(text);
+            showToast(`Đã lọc ${count} câu trắc nghiệm 4 đáp án lên phiếu!`, 'success');
         }
 
-        function createDefaultTfStatements(customLabels = null) {
-            const labels = Array.isArray(customLabels) && customLabels.length > 0
-                ? customLabels
-                : ['a', 'b', 'c', 'd'];
-            return labels.map((lbl) => ({
-                key: String(lbl).toLowerCase(),
-                label: `Ý ${String(lbl).toLowerCase()})`,
-                text: '',
-                correctAnswer: 'Đúng',
-                defaultNote: ''
-            }));
-        }
-
-        function extractTrueFalseStatementsFromBlock(blockText) {
-            const lines = String(blockText || '')
-                .split(/\r?\n/)
-                .map(l => l.trim())
-                .filter(Boolean);
-
-            const found = [];
-            const seenKeys = new Set();
-
-            for (const line of lines) {
-                const match = line.match(/^([a-dA-D])\s*[\)\.\:]\s*(.+)$/);
-                if (match) {
-                    const key = match[1].toLowerCase();
-                    if (!seenKeys.has(key)) {
-                        seenKeys.add(key);
-                        found.push({
-                            key,
-                            label: `Ý ${key})`,
-                            text: match[2].trim(),
-                            correctAnswer: 'Đúng',
-                            defaultNote: ''
-                        });
-                    }
-                }
-            }
-
-            if (found.length > 0) {
-                return found;
-            }
-            return createDefaultTfStatements(['a', 'b', 'c', 'd']);
-        }
-
-        function detectTrueFalseQuestion(blockText, statements) {
-            const hasSubStatements = Array.isArray(statements) && statements.length >= 2 && statements.some(s => Boolean(s.text));
-            const lower = String(blockText || '').toLowerCase();
-            const hasTfKeyword =
-                /đúng\s*\/\s*sai|đúng,\s*sai|đúng\s+hay\s+sai|nhận\s+định.*đúng.*sai|xét\s+tính\s+đúng.*sai|phát\s+biểu\s+sau\s+đây\s+đúng\s+hay\s+sai|chọn\s+đúng\s+hoặc\s+sai/i.test(lower);
-            return hasSubStatements || hasTfKeyword;
-        }
-
-        function parseExamTextToDraftQuestions(rawText) {
+        // Chỉ đọc và đưa những câu trắc nghiệm 4 đáp án (A, B, C, D) lên phiếu;
+        // bỏ qua câu Đúng/Sai hay trả lời ngắn để Admin tự thêm.
+        function parseOnlyFourOptionMcqToDraftSheet(rawText) {
             const cleanText = String(rawText || '').replace(/\r\n/g, '\n');
-            const qCountInput = document.getElementById('exam-qcount-input');
-
-            // Tìm các điểm bắt đầu "Câu 1", "Câu 2"...
             const qHeaderRegex = /(?:^|\n)\s*câu\s+(\d+)\s*[\.:)]?/gi;
             const matches = [];
             let m;
@@ -2027,32 +2212,27 @@
                 });
             }
 
-            if (matches.length === 0) {
-                const currentCount = parseInt(qCountInput?.value, 10) || draftQuestions.length || 10;
-                if (qCountInput) qCountInput.value = currentCount;
-                initDefaultDraftQuestions(currentCount);
-                return currentCount;
-            }
+            if (matches.length === 0) return draftQuestions.length;
 
-            const parsedList = [];
+            // Giữ lại các câu Đúng/Sai hoặc trả lời ngắn mà Admin đã tự thêm
+            const manualNonMcq = draftQuestions.filter(q => q.type !== 'mcq');
+            const parsedMcq = [];
+
             for (let i = 0; i < matches.length; i++) {
                 const cur = matches[i];
                 const nextStart = i + 1 < matches.length ? matches[i + 1].startIndex : cleanText.length;
-                const blockContent = cleanText.slice(cur.startIndex + cur.matchLength, nextStart).trim();
+                const block = cleanText.slice(cur.startIndex + cur.matchLength, nextStart).trim();
 
-                const statements = extractTrueFalseStatementsFromBlock(blockContent);
-                const isTf = detectTrueFalseQuestion(blockContent, statements);
+                const isTfBlock = /đúng\s*\/\s*sai|đúng,\s*sai|đúng\s+hay\s+sai|nhận\s+định.*đúng.*sai/i.test(block);
+                if (isTfBlock) continue;
 
-                if (isTf) {
-                    parsedList.push({
-                        number: cur.num,
-                        type: 'tf',
-                        correctAnswer: 'Đúng',
-                        statements: statements,
-                        defaultNote: ''
-                    });
-                } else {
-                    parsedList.push({
+                const hasA = /(?:^|[\s\n])a\s*[\.\:\)]/i.test(block);
+                const hasB = /(?:^|[\s\n])b\s*[\.\:\)]/i.test(block);
+                const hasC = /(?:^|[\s\n])c\s*[\.\:\)]/i.test(block);
+                const hasD = /(?:^|[\s\n])d\s*[\.\:\)]/i.test(block);
+
+                if (hasA && hasB && hasC && hasD) {
+                    parsedMcq.push({
                         number: cur.num,
                         type: 'mcq',
                         correctAnswer: 'A',
@@ -2062,11 +2242,64 @@
                 }
             }
 
-            draftQuestions = parsedList;
-            if (qCountInput) qCountInput.value = draftQuestions.length;
+            draftQuestions = [...parsedMcq, ...manualNonMcq].sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
+            const qCountInput = document.getElementById('exam-qcount-input');
+            if (qCountInput) qCountInput.value = parsedMcq.length;
             updatePointsHint();
             renderAdminAnswerKeyList();
-            return draftQuestions.length;
+            return parsedMcq.length;
+        }
+
+        function createDefaultTfStatements(customLabels = null) {
+            const labels = Array.isArray(customLabels) && customLabels.length > 0 ? customLabels : ['a', 'b', 'c', 'd'];
+            return labels.map((lbl) => ({
+                key: String(lbl).toLowerCase(),
+                label: `Ý ${String(lbl).toLowerCase()})`,
+                text: '',
+                correctAnswer: 'Đúng',
+                defaultNote: ''
+            }));
+        }
+
+        function normalizeQuestionItem(q, fallbackNumber) {
+            const type = q?.type === 'tf' ? 'tf' : (q?.type === 'short' ? 'short' : 'mcq');
+            if (type === 'tf') {
+                const stmts = Array.isArray(q.statements) && q.statements.length > 0
+                    ? q.statements.map((s, idx) => ({
+                        key: s.key || String.fromCharCode(97 + idx),
+                        label: s.label || `Ý ${String.fromCharCode(97 + idx)})`,
+                        text: s.text || '',
+                        correctAnswer: s.correctAnswer === 'Sai' ? 'Sai' : 'Đúng',
+                        defaultNote: s.defaultNote || ''
+                    }))
+                    : createDefaultTfStatements(['a', 'b', 'c', 'd']);
+
+                return {
+                    number: q?.number || fallbackNumber,
+                    type: 'tf',
+                    correctAnswer: stmts[0]?.correctAnswer || 'Đúng',
+                    statements: stmts,
+                    defaultNote: q?.defaultNote || ''
+                };
+            }
+
+            if (type === 'short') {
+                return {
+                    number: q?.number || fallbackNumber,
+                    type: 'short',
+                    correctAnswer: q?.correctAnswer || '',
+                    statements: [],
+                    defaultNote: q?.defaultNote || ''
+                };
+            }
+
+            return {
+                number: q?.number || fallbackNumber,
+                type: 'mcq',
+                correctAnswer: ['A', 'B', 'C', 'D'].includes(q?.correctAnswer) ? q.correctAnswer : 'A',
+                statements: [],
+                defaultNote: q?.defaultNote || ''
+            };
         }
 
         function renderAdminPreviewPage() {
@@ -2095,106 +2328,82 @@
             }
         }
 
-        function normalizeQuestionItem(q, fallbackNumber) {
-            const type = q?.type === 'tf' ? 'tf' : 'mcq';
-            if (type === 'tf') {
-                const stmts = Array.isArray(q.statements) && q.statements.length > 0
-                    ? q.statements.map((s, idx) => ({
-                        key: s.key || String.fromCharCode(97 + idx),
-                        label: s.label || `Ý ${String.fromCharCode(97 + idx)})`,
-                        text: s.text || '',
-                        correctAnswer: s.correctAnswer === 'Sai' ? 'Sai' : 'Đúng',
-                        defaultNote: s.defaultNote || ''
-                    }))
-                    : createDefaultTfStatements(['a', 'b', 'c', 'd']);
-
-                return {
-                    number: q?.number || fallbackNumber,
-                    type: 'tf',
-                    correctAnswer: stmts[0]?.correctAnswer || 'Đúng',
-                    statements: stmts,
-                    defaultNote: q?.defaultNote || ''
-                };
-            }
-
-            return {
-                number: q?.number || fallbackNumber,
-                type: 'mcq',
-                correctAnswer: ['A', 'B', 'C', 'D'].includes(q?.correctAnswer) ? q.correctAnswer : 'A',
-                statements: [],
-                defaultNote: q?.defaultNote || ''
-            };
-        }
-
         function initDefaultDraftQuestions(count) {
-            const oldMap = new Map(draftQuestions.map(q => [q.number, q]));
-            draftQuestions = [];
+            const nonMcq = draftQuestions.filter(q => q.type !== 'mcq');
+            const nextMcq = [];
             for (let i = 1; i <= count; i++) {
-                if (oldMap.has(i)) {
-                    draftQuestions.push(normalizeQuestionItem(oldMap.get(i), i));
-                } else {
-                    draftQuestions.push({
-                        number: i,
-                        type: 'mcq',
-                        correctAnswer: 'A',
-                        statements: [],
-                        defaultNote: ''
-                    });
-                }
+                nextMcq.push({
+                    number: i,
+                    type: 'mcq',
+                    correctAnswer: 'A',
+                    statements: [],
+                    defaultNote: ''
+                });
             }
-            updatePointsHint();
-            renderAdminAnswerKeyList();
-        }
-
-        function addManualQuestion() {
-            const nextNum = draftQuestions.length > 0
-                ? Math.max(...draftQuestions.map(q => Number(q.number) || 0)) + 1
-                : 1;
-            draftQuestions.push({
-                number: nextNum,
-                type: 'mcq',
-                correctAnswer: 'A',
-                statements: [],
-                defaultNote: ''
-            });
-            const qCountInput = document.getElementById('exam-qcount-input');
-            if (qCountInput) qCountInput.value = draftQuestions.length;
-            updatePointsHint();
-            renderAdminAnswerKeyList();
-        }
-
-        function removeDraftQuestion(idx) {
-            if (draftQuestions.length <= 1) {
-                showToast('Đề thi phải có ít nhất 1 câu hỏi!', 'warning');
-                return;
-            }
-            draftQuestions.splice(idx, 1);
-            draftQuestions.forEach((q, i) => { q.number = i + 1; });
-            const qCountInput = document.getElementById('exam-qcount-input');
-            if (qCountInput) qCountInput.value = draftQuestions.length;
+            draftQuestions = [...nextMcq, ...nonMcq].sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
             updatePointsHint();
             renderAdminAnswerKeyList();
         }
 
         function applyQuestionCount() {
             const count = parseInt(document.getElementById('exam-qcount-input').value, 10);
-            if (isNaN(count) || count < 1 || count > 120) {
-                showToast('Số câu hỏi phải nằm trong khoảng 1 đến 120!', 'warning');
+            if (isNaN(count) || count < 0 || count > 120) {
+                showToast('Số câu trắc nghiệm phải từ 0 đến 120!', 'warning');
                 return;
             }
             initDefaultDraftQuestions(count);
-            showToast(`Đã cập nhật phiếu trả lời cho ${count} câu hỏi.`, 'info');
+            showToast(`Đã cập nhật ${count} câu trắc nghiệm 4 đáp án trên phiếu.`, 'info');
+        }
+
+        function addDraftQuestion(type = 'mcq') {
+            const nextNum = draftQuestions.length > 0
+                ? Math.max(...draftQuestions.map(q => Number(q.number) || 0)) + 1
+                : 1;
+            if (type === 'tf') {
+                draftQuestions.push({
+                    number: nextNum,
+                    type: 'tf',
+                    correctAnswer: 'Đúng',
+                    statements: createDefaultTfStatements(['a', 'b', 'c', 'd']),
+                    defaultNote: ''
+                });
+            } else if (type === 'short') {
+                draftQuestions.push({
+                    number: nextNum,
+                    type: 'short',
+                    correctAnswer: '',
+                    statements: [],
+                    defaultNote: ''
+                });
+            } else {
+                draftQuestions.push({
+                    number: nextNum,
+                    type: 'mcq',
+                    correctAnswer: 'A',
+                    statements: [],
+                    defaultNote: ''
+                });
+            }
+            updatePointsHint();
+            renderAdminAnswerKeyList();
+        }
+
+        function removeDraftQuestion(idx) {
+            if (draftQuestions.length <= 1) {
+                showToast('Phải có ít nhất 1 câu trên phiếu!', 'warning');
+                return;
+            }
+            draftQuestions.splice(idx, 1);
+            updatePointsHint();
+            renderAdminAnswerKeyList();
         }
 
         function getTotalGradableUnits() {
             if (!Array.isArray(draftQuestions) || draftQuestions.length === 0) return 1;
             let total = 0;
             for (const q of draftQuestions) {
-                if (q.type === 'tf') {
-                    total += Math.max(1, Array.isArray(q.statements) ? q.statements.length : 4);
-                } else {
-                    total += 1;
-                }
+                if (q.type === 'tf') total += Math.max(1, Array.isArray(q.statements) ? q.statements.length : 4);
+                else total += 1;
             }
             return Math.max(1, total);
         }
@@ -2210,86 +2419,59 @@
             container.innerHTML = draftQuestions.map((rawQ, idx) => {
                 const q = normalizeQuestionItem(rawQ, idx + 1);
                 draftQuestions[idx] = q;
-                const isTf = q.type === 'tf';
 
-                if (!isTf) {
-                    const options = ['A', 'B', 'C', 'D'];
+                if (q.type === 'mcq') {
                     return `
-                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
-                                    <select onchange="changeQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700">
-                                        <option value="mcq" selected>Trắc nghiệm (A/B/C/D)</option>
-                                        <option value="tf">Đúng / Sai theo từng ý</option>
-                                    </select>
-                                </div>
-
-                                <div class="flex items-center gap-1.5">
-                                    ${options.map(opt => {
-                                        const active = q.correctAnswer === opt;
-                                        return `
-                                            <button type="button" onclick="setQuestionCorrectAnswer(${idx}, '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
-                                                ${opt}
-                                            </button>
-                                        `;
-                                    }).join('')}
-                                    <button type="button" onclick="removeDraftQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">
-                                        ×
-                                    </button>
-                                </div>
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-semibold">Trắc nghiệm 4 ĐA</span>
                             </div>
-
-                            <input type="text" value="${escapeHtml(q.defaultNote || '')}" oninput="setQuestionDefaultNote(${idx}, this.value)" placeholder="Ghi chú / giải thích mẫu cho câu ${q.number} (tùy chọn)" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-400">
+                            <div class="flex items-center gap-1.5">
+                                ${['A', 'B', 'C', 'D'].map(opt => `
+                                    <button type="button" onclick="setQuestionCorrectAnswer(${idx}, '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${q.correctAnswer === opt ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">${opt}</button>
+                                `).join('')}
+                                <button type="button" onclick="removeDraftQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                            </div>
                         </div>
                     `;
                 }
 
-                // Dạng Đúng / Sai theo từng ý (a, b, c, d...)
-                return `
-                    <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/35 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 flex-wrap">
+                if (q.type === 'short') {
+                    return `
+                        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2">
                                 <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
-                                <select onchange="changeQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700">
-                                    <option value="mcq">Trắc nghiệm (A/B/C/D)</option>
-                                    <option value="tf" selected>Đúng / Sai theo từng ý</option>
-                                </select>
-                                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold">
-                                    ${q.statements.length} ý Đúng/Sai
-                                </span>
+                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">Trả lời ngắn</span>
                             </div>
-
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="addTfStatement(${idx})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">
-                                    + Thêm ý
-                                </button>
-                                <button type="button" onclick="removeDraftQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">
-                                    ×
-                                </button>
+                            <div class="flex items-center gap-2 flex-1 sm:max-w-xs">
+                                <input type="text" value="${escapeHtml(q.correctAnswer || '')}" oninput="setQuestionCorrectAnswer(${idx}, this.value)" placeholder="Đáp án đúng..." class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900">
+                                <button type="button" onclick="removeDraftQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                             </div>
                         </div>
+                    `;
+                }
 
-                        <div class="space-y-2 pl-2 border-l-2 border-indigo-300">
+                return `
+                    <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/35 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold">Đúng / Sai theo ý</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="addDraftTfStatement(${idx})" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold">+ Thêm ý</button>
+                                <button type="button" onclick="removeDraftQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 pl-2 border-l-2 border-indigo-300">
                             ${q.statements.map((st, sIdx) => `
-                                <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold text-xs shrink-0">${escapeHtml(st.label)}</span>
-                                        <input type="text" value="${escapeHtml(st.text || '')}" oninput="setTfStatementText(${idx}, ${sIdx}, this.value)" placeholder="Nội dung ý ${escapeHtml(st.key)} (không bắt buộc)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-400">
-                                    </div>
-
-                                    <div class="flex items-center gap-1.5 shrink-0">
-                                        ${['Đúng', 'Sai'].map(val => {
-                                            const active = st.correctAnswer === val;
-                                            return `
-                                                <button type="button" onclick="setTfStatementAnswer(${idx}, ${sIdx}, '${val}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
-                                                    ${val}
-                                                </button>
-                                            `;
-                                        }).join('')}
-                                        ${q.statements.length > 1
-                                            ? `<button type="button" onclick="removeTfStatement(${idx}, ${sIdx})" class="px-1.5 py-1 text-rose-500 hover:bg-rose-50 rounded text-xs">×</button>`
-                                            : ''}
+                                <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-indigo-950">${escapeHtml(st.label || `Ý ${st.key})`)}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        ${['Đúng', 'Sai'].map(val => `
+                                            <button type="button" onclick="setDraftTfAnswer(${idx}, ${sIdx}, '${val}')" class="px-2.5 py-0.5 rounded text-xs font-bold border ${st.correctAnswer === val ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}">${val}</button>
+                                        `).join('')}
                                     </div>
                                 </div>
                             `).join('')}
@@ -2299,113 +2481,29 @@
             }).join('');
         }
 
-        function changeQuestionType(idx, newType) {
-            if (!draftQuestions[idx]) return;
-            if (newType === 'tf') {
-                const existingStmts = Array.isArray(draftQuestions[idx].statements) && draftQuestions[idx].statements.length > 0
-                    ? draftQuestions[idx].statements
-                    : createDefaultTfStatements(['a', 'b', 'c', 'd']);
-                draftQuestions[idx].type = 'tf';
-                draftQuestions[idx].statements = existingStmts;
-                draftQuestions[idx].correctAnswer = existingStmts[0]?.correctAnswer || 'Đúng';
-            } else {
-                draftQuestions[idx].type = 'mcq';
-                draftQuestions[idx].statements = [];
-                draftQuestions[idx].correctAnswer = 'A';
-            }
-            updatePointsHint();
-            renderAdminAnswerKeyList();
-        }
-
         function setQuestionCorrectAnswer(idx, ans) {
             if (!draftQuestions[idx]) return;
             draftQuestions[idx].correctAnswer = ans;
-            renderAdminAnswerKeyList();
+            if (draftQuestions[idx].type === 'mcq') renderAdminAnswerKeyList();
         }
 
-        function setQuestionDefaultNote(idx, val) {
-            if (!draftQuestions[idx]) return;
-            draftQuestions[idx].defaultNote = val;
-        }
-
-        function addTfStatement(qIdx) {
+        function addDraftTfStatement(qIdx) {
             const q = draftQuestions[qIdx];
             if (!q) return;
             if (!Array.isArray(q.statements)) q.statements = [];
-            const nextIndex = q.statements.length;
-            const key = nextIndex < 26 ? String.fromCharCode(97 + nextIndex) : `y${nextIndex + 1}`;
-            q.statements.push({
-                key,
-                label: `Ý ${key})`,
-                text: '',
-                correctAnswer: 'Đúng',
-                defaultNote: ''
-            });
+            const nextIdx = q.statements.length;
+            const key = nextIdx < 26 ? String.fromCharCode(97 + nextIdx) : `y${nextIdx + 1}`;
+            q.statements.push({ key, label: `Ý ${key})`, text: '', correctAnswer: 'Đúng', defaultNote: '' });
             updatePointsHint();
             renderAdminAnswerKeyList();
         }
 
-        function removeTfStatement(qIdx, sIdx) {
-            const q = draftQuestions[qIdx];
-            if (!q || !Array.isArray(q.statements) || q.statements.length <= 1) return;
-            q.statements.splice(sIdx, 1);
-            updatePointsHint();
-            renderAdminAnswerKeyList();
-        }
-
-        function setTfStatementText(qIdx, sIdx, val) {
+        function setDraftTfAnswer(qIdx, sIdx, val) {
             const st = draftQuestions[qIdx]?.statements?.[sIdx];
-            if (st) st.text = val;
-        }
-
-        function setTfStatementAnswer(qIdx, sIdx, val) {
-            const st = draftQuestions[qIdx]?.statements?.[sIdx];
-            if (st) {
-                st.correctAnswer = val;
-                if (sIdx === 0) draftQuestions[qIdx].correctAnswer = val;
-            }
+            if (!st) return;
+            st.correctAnswer = val;
+            if (sIdx === 0) draftQuestions[qIdx].correctAnswer = val;
             renderAdminAnswerKeyList();
-        }
-
-        function openBulkAnswerBox() {
-            document.getElementById('bulk-answer-panel').classList.remove('hidden');
-            document.getElementById('bulk-answer-input').focus();
-        }
-
-        function applyBulkAnswers() {
-            const raw = document.getElementById('bulk-answer-input').value.trim();
-            if (!raw) return;
-
-            const tokens = raw.split(/[\s,;|]+/).map(t => t.trim()).filter(Boolean);
-            let tIdx = 0;
-            let updated = 0;
-
-            for (const q of draftQuestions) {
-                if (tIdx >= tokens.length) break;
-                if (q.type === 'tf' && Array.isArray(q.statements) && q.statements.length > 0) {
-                    for (const st of q.statements) {
-                        if (tIdx >= tokens.length) break;
-                        const cleanTok = tokens[tIdx++].replace(/^[a-zA-Z0-9]+[:=\-]/, '').toUpperCase();
-                        if (['Đ', 'ĐÚNG', 'DUNG', 'TRUE', 'T'].includes(cleanTok)) {
-                            st.correctAnswer = 'Đúng';
-                            updated++;
-                        } else if (['S', 'SAI', 'FALSE', 'F'].includes(cleanTok)) {
-                            st.correctAnswer = 'Sai';
-                            updated++;
-                        }
-                    }
-                } else {
-                    const cleanTok = tokens[tIdx++].replace(/^\d+[:=\-]/, '').toUpperCase();
-                    if (['A', 'B', 'C', 'D'].includes(cleanTok)) {
-                        q.type = 'mcq';
-                        q.correctAnswer = cleanTok;
-                        updated++;
-                    }
-                }
-            }
-
-            renderAdminAnswerKeyList();
-            showToast(`Đã điền nhanh đáp án cho ${updated} mục trên phiếu!`, 'success');
         }
 
         async function saveAndPublishExam() {
@@ -2436,7 +2534,7 @@
             const examId = 'exam_' + Date.now();
             const examObj = {
                 id: examId,
-                title: title,
+                title,
                 adminPrivateId: myPid,
                 createdByAdmin: currentAdminSession?.user || '',
                 durationMinutes: duration,
@@ -2454,100 +2552,39 @@
                 switchAdminTab('manage');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi lưu đề thi lên Firebase (có thể ảnh quá lớn hoặc Rules chặn ghi).', 'error');
+                showToast('Lỗi khi lưu đề thi lên Firebase!', 'error');
             }
         }
 
         function loadDemoVisualExam() {
             const canvas = document.createElement('canvas');
             canvas.width = 900;
-            canvas.height = 1150;
+            canvas.height = 900;
             const ctx = canvas.getContext('2d');
-
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = '#1e293b';
-            ctx.font = 'bold 26px Inter, Arial, sans-serif';
-            ctx.fillText('ĐỀ KIỂM TRA MINH HỌA — TOÁN HỌC & VẬT LÝ (MÃ ĐỀ 2025)', 50, 65);
-
-            ctx.font = '18px Inter, Arial, sans-serif';
-            ctx.fillStyle = '#475569';
-            ctx.fillText('Thời gian làm bài: 15 phút • Gồm trắc nghiệm & câu hỏi Đúng/Sai theo từng ý', 50, 100);
-
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.beginPath();
-            ctx.moveTo(50, 120);
-            ctx.lineTo(850, 120);
-            ctx.stroke();
-
             ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 20px Inter, Arial, sans-serif';
-            ctx.fillText('Câu 1. Tính tích phân xác định: I = ∫₀¹ (2x + 1) dx', 50, 175);
+            ctx.font = 'bold 24px Inter, Arial, sans-serif';
+            ctx.fillText('ĐỀ MINH HỌA — LỌC CÂU 4 ĐÁP ÁN', 50, 65);
             ctx.font = '19px Inter, Arial, sans-serif';
-            ctx.fillText('A. I = 2          B. I = 1          C. I = 3          D. I = 0', 75, 215);
+            ctx.fillText('Câu 1. 2 + 2 = ?   A. 3   B. 4   C. 5   D. 6', 50, 130);
+            ctx.fillText('Câu 2. 5 x 2 = ?   A. 8   B. 9   C. 10   D. 12', 50, 180);
+            ctx.fillText('Câu 3 (Đúng/Sai). Chọn đúng hoặc sai cho từng ý.', 50, 240);
 
-            ctx.font = 'bold 20px Inter, Arial, sans-serif';
-            ctx.fillText('Câu 2. Cho đồ thị hàm số y = x² - 2x như hình vẽ bên dưới. Giá trị cực tiểu là:', 50, 285);
-            ctx.font = '19px Inter, Arial, sans-serif';
-            ctx.fillText('A. y = 0          B. y = -1         C. y = 1          D. y = -2', 75, 325);
-
-            ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(120, 480); ctx.lineTo(420, 480);
-            ctx.moveTo(220, 360); ctx.lineTo(220, 560);
-            ctx.stroke();
-
-            ctx.strokeStyle = '#4f46e5';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            for (let px = -1.2; px <= 3.2; px += 0.05) {
-                const py = px * px - 2 * px;
-                const sx = 220 + px * 50;
-                const sy = 480 - py * 50;
-                if (px === -1.2) ctx.moveTo(sx, sy);
-                else ctx.lineTo(sx, sy);
-            }
-            ctx.stroke();
-            ctx.fillStyle = '#4f46e5';
-            ctx.font = 'italic 16px Inter, Arial, sans-serif';
-            ctx.fillText('Đỉnh Parabol I(1; -1)', 275, 545);
-
-            ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 20px Inter, Arial, sans-serif';
-            ctx.fillText('Câu 3 (Đúng/Sai). Xét tính đúng sai của các phát biểu sau:', 50, 625);
-            ctx.font = '18px Inter, Arial, sans-serif';
-            ctx.fillText('a) Hàm số y = sin(x) đồng biến trên khoảng (0; π/2).', 75, 665);
-            ctx.fillText('b) Công thức động năng của vật khối lượng m là Wđ = mv².', 75, 700);
-            ctx.fillText('c) Log₂(8) = 3.', 75, 735);
-            ctx.fillText('d) Tích phân từ 0 đến 1 của 2x dx bằng 1.', 75, 770);
-
-            const demoText = [
-                'Câu 1. Tính tích phân xác định: I = ∫₀¹ (2x + 1) dx',
-                'A. I = 2 B. I = 1 C. I = 3 D. I = 0',
-                'Câu 2. Cho đồ thị hàm số y = x² - 2x. Giá trị cực tiểu là:',
-                'A. y = 0 B. y = -1 C. y = 1 D. y = -2',
-                'Câu 3 (Đúng/Sai). Xét tính đúng sai của các phát biểu sau:',
-                'a) Hàm số y = sin(x) đồng biến trên khoảng (0; π/2).',
-                'b) Công thức động năng của vật khối lượng m là Wđ = mv².',
-                'c) Log₂(8) = 3.',
-                'd) Tích phân từ 0 đến 1 của 2x dx bằng 1.'
+            const sampleText = [
+                'Câu 1. 2 + 2 = ? A. 3 B. 4 C. 5 D. 6',
+                'Câu 2. 5 x 2 = ? A. 8 B. 9 C. 10 D. 12',
+                'Câu 3 (Đúng/Sai). Chọn đúng hoặc sai cho từng ý.'
             ].join('\n');
 
-            document.getElementById('exam-title-input').value = 'Đề Kiểm Tra Minh Họa Toán & Lý (Có Câu Đúng/Sai Theo Ý)';
-            document.getElementById('exam-duration-input').value = 15;
-
+            document.getElementById('exam-title-input').value = 'Đề Minh Họa Trắc Nghiệm 4 Đáp Án';
             draftPages = [{ pageNumber: 1, dataUrl: canvas.toDataURL('image/jpeg', 0.85) }];
             draftPreviewPageIdx = 0;
-            draftOcrText = demoText;
-
-            const ta = document.getElementById('ocr-extracted-text');
-            if (ta) ta.value = demoText;
-
+            draftOcrText = sampleText;
+            document.getElementById('ocr-extracted-text').value = sampleText;
             renderAdminPreviewPage();
-            parseExamTextToDraftQuestions(demoText);
-            showToast('Đã nạp đề mẫu minh họa (tự động lên 3 câu, Câu 3 tách 4 ý Đúng/Sai)!', 'success');
+            parseOnlyFourOptionMcqToDraftSheet(sampleText);
+            showToast('Đã nạp đề mẫu (chỉ đưa 2 câu 4 đáp án lên phiếu; bạn có thể tự thêm Đúng/Sai hoặc trả lời ngắn).', 'success');
         }
 
         function renderManagedExamsGrid() {
@@ -2555,62 +2592,42 @@
             const exams = cachedExams;
 
             if (exams.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-full py-16 text-center text-slate-400 space-y-2 border-2 border-dashed border-slate-200 rounded-2xl">
-                        <p class="text-sm font-semibold text-slate-600">Chưa có đề thi nào được lưu</p>
-                        <p class="text-xs">Hãy sang Tab 1 để tải file PDF/ảnh đề thi và xuất bản.</p>
-                    </div>
-                `;
+                grid.innerHTML = `<div class="col-span-full py-16 text-center text-slate-400 space-y-2 border-2 border-dashed border-slate-200 rounded-2xl"><p class="text-sm font-semibold text-slate-600">Chưa có đề thi nào được lưu</p></div>`;
                 return;
             }
 
             const now = Date.now();
-            const badgeToneMap = {
-                emerald: 'text-emerald-700',
-                rose: 'text-rose-700',
-                amber: 'text-amber-700',
-                slate: 'text-slate-600'
-            };
-            const dotToneMap = {
-                emerald: 'bg-emerald-500',
-                rose: 'bg-rose-500',
-                amber: 'bg-amber-500',
-                slate: 'bg-slate-400'
-            };
+            const badgeToneMap = { emerald: 'text-emerald-700', rose: 'text-rose-700', amber: 'text-amber-700', slate: 'text-slate-600' };
+            const dotToneMap = { emerald: 'bg-emerald-500', rose: 'bg-rose-500', amber: 'bg-amber-500', slate: 'bg-slate-400' };
 
             grid.innerHTML = exams.map(ex => {
                 const st = getExamAccessState(ex, now);
                 return `
-                    <div class="rounded-2xl border ${ex.isLocked ? 'border-rose-200' : 'border-slate-200'} bg-white overflow-hidden shadow-xs flex flex-col">
+                    <div onclick="openEditPublishedExamModal('${ex.id}')" class="rounded-2xl border ${ex.isLocked ? 'border-rose-200' : 'border-slate-200'} hover:border-indigo-400 bg-white overflow-hidden shadow-xs flex flex-col cursor-pointer transition">
                         <div class="h-44 bg-slate-100 relative overflow-hidden flex items-center justify-center border-b border-slate-100">
                             <img src="${ex.pages?.[0]?.dataUrl || ''}" alt="${escapeHtml(ex.title)}" class="max-h-full max-w-full object-contain">
-                            <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold">
-                                ${ex.pages?.length || 0} trang
-                            </span>
+                            <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold">${ex.pages?.length || 0} trang</span>
                         </div>
                         <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
                             <div>
                                 <h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(ex.title)}</h3>
-                                <p class="text-xs text-slate-500 mt-1">${ex.questions?.length || 0} câu hỏi • ${ex.durationMinutes} phút</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5">Đăng lúc: ${escapeHtml(ex.createdAt || '')}</p>
+                                <p class="text-xs text-slate-500 mt-1">${ex.questions?.length || 0} câu • ${ex.durationMinutes} phút</p>
+                                <p class="text-[11px] text-indigo-600 font-semibold mt-1">Bấm vào đề để chỉnh sửa hoặc nạp đáp án Word (.docx)</p>
                             </div>
-                            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <div class="pt-3 border-t border-slate-100 space-y-2.5" onclick="event.stopPropagation()">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-semibold ${badgeToneMap[st.tone] || 'text-slate-700'} flex items-center gap-1.5 truncate">
                                         <span class="w-2 h-2 rounded-full shrink-0 ${dotToneMap[st.tone] || 'bg-slate-400'}"></span>
                                         <span class="truncate">${escapeHtml(st.label)}</span>
                                     </span>
-                                    <button onclick="openExamScheduleModal('${ex.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold shrink-0 transition">
-                                        Lịch mở
-                                    </button>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button type="button" onclick="openEditPublishedExamModal('${ex.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">Sửa & Word</button>
+                                        <button type="button" onclick="openExamScheduleModal('${ex.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Lịch mở</button>
+                                    </div>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
-                                    <button onclick="toggleQuickLockExam('${ex.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${ex.isLocked ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
-                                        ${ex.isLocked ? 'Mở khóa đề' : 'Khóa đề'}
-                                    </button>
-                                    <button onclick="deletePublishedExam('${ex.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
-                                        Xóa đề
-                                    </button>
+                                    <button type="button" onclick="toggleQuickLockExam('${ex.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${ex.isLocked ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${ex.isLocked ? 'Mở khóa đề' : 'Khóa đề'}</button>
+                                    <button type="button" onclick="deletePublishedExam('${ex.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Xóa đề</button>
                                 </div>
                             </div>
                         </div>
@@ -2621,13 +2638,8 @@
 
         function deletePublishedExam(examId) {
             showCustomConfirm('Xóa đề thi', 'Bạn có chắc chắn muốn xóa đề thi này khỏi hệ thống?', async () => {
-                try {
-                    await rtdb.ref(`exams/${examId}`).remove();
-                    showToast('Đã xóa đề thi.', 'info');
-                } catch (err) {
-                    console.error(err);
-                    showToast('Lỗi khi xóa đề thi trên Firebase!', 'error');
-                }
+                await rtdb.ref(`exams/${examId}`).remove();
+                showToast('Đã xóa đề thi.', 'info');
             });
         }
 
@@ -2643,11 +2655,9 @@
 
             return cachedSubmissions.filter(sub => {
                 if (examFilter && sub.examId !== examFilter) return false;
-
                 const hasNote = hasSubmissionFeedback(sub);
                 if (fbFilter === 'reviewed' && !hasNote) return false;
                 if (fbFilter === 'unreviewed' && hasNote) return false;
-
                 if (q) {
                     const matchName = String(sub.studentName || '').toLowerCase().includes(q);
                     const matchUser = String(sub.studentUser || '').toLowerCase().includes(q);
@@ -2678,29 +2688,13 @@
                 const unreviewedCount = grp.submissions.filter(s => !hasSubmissionFeedback(s)).length;
                 const highestScore = Math.max(...grp.submissions.map(s => Number(s.score10 || 0)));
                 const latestTs = Math.max(...grp.submissions.map(s => Number(s.submittedAtTs || 0)));
-                return {
-                    ...grp,
-                    totalSubs,
-                    unreviewedCount,
-                    highestScore,
-                    latestTs
-                };
+                return { ...grp, totalSubs, unreviewedCount, highestScore, latestTs };
             }).sort((a, b) => b.latestTs - a.latestTs);
         }
 
-        function handleSubmissionFilterChange() {
-            renderSubmissionsPanel();
-        }
-
-        function selectStudentGroup(groupKey) {
-            selectedStudentGroupKey = groupKey;
-            renderSubmissionsPanel();
-        }
-
-        function backToStudentGroupsList() {
-            selectedStudentGroupKey = null;
-            renderSubmissionsPanel();
-        }
+        function handleSubmissionFilterChange() { renderSubmissionsPanel(); }
+        function selectStudentGroup(groupKey) { selectedStudentGroupKey = groupKey; renderSubmissionsPanel(); }
+        function backToStudentGroupsList() { selectedStudentGroupKey = null; renderSubmissionsPanel(); }
 
         function renderSubmissionsPanel() {
             const groupsEl = document.getElementById('student-groups-list');
@@ -2709,8 +2703,7 @@
             const subheadingEl = document.getElementById('sub-panel-subheading');
             if (!groupsEl || !detailViewEl) return;
 
-            const filteredSubs = getFilteredSubmissions();
-            const groups = groupSubmissionsByStudent(filteredSubs);
+            const groups = groupSubmissionsByStudent(getFilteredSubmissions());
 
             if (selectedStudentGroupKey) {
                 const activeGroup = groups.find(g => g.key === selectedStudentGroupKey);
@@ -2734,11 +2727,7 @@
             if (subheadingEl) subheadingEl.textContent = `Có ${groups.length} học sinh đã nộp bài • Bấm vào tên để xem riêng`;
 
             if (groups.length === 0) {
-                groupsEl.innerHTML = `
-                    <div class="py-12 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl p-4">
-                        Không có học sinh hoặc bài làm nào khớp với bộ lọc hiện tại.
-                    </div>
-                `;
+                groupsEl.innerHTML = `<div class="py-12 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl p-4">Không có học sinh hoặc bài làm nào khớp với bộ lọc.</div>`;
                 return;
             }
 
@@ -2769,13 +2758,8 @@
 
         function renderSubmissionsList(subs = []) {
             const container = document.getElementById('submissions-list-container');
-
             if (!subs || subs.length === 0) {
-                container.innerHTML = `
-                    <div class="py-10 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl p-4">
-                        Học sinh này chưa có bài làm nào khớp với bộ lọc.
-                    </div>
-                `;
+                container.innerHTML = `<div class="py-10 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl p-4">Học sinh này chưa có bài làm nào khớp với bộ lọc.</div>`;
                 return;
             }
 
@@ -2783,7 +2767,6 @@
                 const active = sub.id === selectedReviewSubmissionId;
                 const hasNote = hasSubmissionFeedback(sub);
                 const attemptNo = subs.length - idx;
-
                 return `
                     <div onclick="openSubmissionReview('${sub.id}')" class="p-3.5 rounded-xl border cursor-pointer transition ${active ? 'border-indigo-500 bg-indigo-50/50 shadow-xs' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
                         <div class="flex items-start justify-between gap-2">
@@ -2791,9 +2774,7 @@
                                 <div class="text-[11px] font-bold uppercase text-indigo-600">Lần nộp #${attemptNo}</div>
                                 <div class="text-xs font-bold text-slate-900 line-clamp-1 mt-0.5">${escapeHtml(sub.examTitle)}</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs font-bold shrink-0">
-                                ${Number(sub.score10 || 0).toFixed(2)} đ
-                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs font-bold shrink-0">${Number(sub.score10 || 0).toFixed(2)} đ</span>
                         </div>
                         <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
                             <span>Đúng ${sub.correctCount || 0}/${sub.totalQuestions || 0} • ${escapeHtml(sub.submittedAt || '')}</span>
@@ -2812,9 +2793,7 @@
 
             selectedReviewSubmissionId = subId;
             const grpKey = getSubmissionStudentGroupKey(sub);
-            if (selectedStudentGroupKey !== grpKey) {
-                selectedStudentGroupKey = grpKey;
-            }
+            if (selectedStudentGroupKey !== grpKey) selectedStudentGroupKey = grpKey;
             renderSubmissionsPanel();
 
             document.getElementById('submission-review-placeholder').classList.add('hidden');
@@ -2822,9 +2801,8 @@
 
             document.getElementById('rev-student-name').textContent = `Thí sinh: ${sub.studentName}`;
             document.getElementById('rev-exam-title').textContent = sub.examTitle;
-            document.getElementById('rev-meta').textContent = `Nộp bài lúc: ${sub.submittedAt || '--'} • Thời gian làm: ${Math.floor((sub.timeTakenSeconds || 0) / 60)} phút ${(sub.timeTakenSeconds || 0) % 60} giây`;
+            document.getElementById('rev-meta').textContent = `Nộp bài lúc: ${sub.submittedAt || '--'}`;
             document.getElementById('rev-score').textContent = `${Number(sub.score10 || 0).toFixed(2)} / 10`;
-
             document.getElementById('rev-correct-count').textContent = sub.correctCount || 0;
             document.getElementById('rev-wrong-count').textContent = sub.wrongCount || 0;
             document.getElementById('rev-unanswered-count').textContent = sub.unansweredCount || 0;
@@ -2834,41 +2812,34 @@
             }
 
             const details = Array.isArray(sub.details) ? sub.details : [];
-            const qListEl = document.getElementById('rev-questions-list');
-            qListEl.innerHTML = details.map((item, idx) => {
+            document.getElementById('rev-questions-list').innerHTML = details.map((item, idx) => {
                 let statusBadge = '';
                 let rowStyle = 'border-slate-200 bg-white';
-
                 if (item.status === 'correct') {
-                    statusBadge = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đúng (+${Number(item.earned || 0).toFixed(2)}đ)</span>`;
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đúng</span>`;
                     rowStyle = 'border-emerald-200 bg-emerald-50/30';
                 } else if (item.status === 'wrong') {
-                    statusBadge = `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">Sai (0đ)</span>`;
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">Sai</span>`;
                     rowStyle = 'border-rose-200 bg-rose-50/30';
                 } else {
-                    statusBadge = `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-bold">Chưa làm (0đ)</span>`;
-                    rowStyle = 'border-slate-300 bg-slate-50';
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-bold">Chưa làm</span>`;
                 }
 
-                const labelText = item.statementLabel
-                    ? `Câu ${item.number} (${item.statementLabel})`
-                    : `Câu ${item.number}`;
-
+                const labelText = item.statementLabel ? `Câu ${item.number} (${item.statementLabel})` : `Câu ${item.number}`;
                 return `
                     <div class="p-3 rounded-xl border ${rowStyle} space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="font-bold text-slate-900">${escapeHtml(labelText)}:</span>
-                                <span>HS chọn: <strong class="${item.status === 'correct' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(item.studentAnswer || '(Bỏ trống)')}</strong></span>
+                                <span>HS chọn: <strong>${escapeHtml(item.studentAnswer || '(Bỏ trống)')}</strong></span>
                                 <span class="text-slate-400">|</span>
-                                <span>Đáp án đúng: <strong class="text-emerald-700">${escapeHtml(item.correctAnswer)}</strong></span>
+                                <span>Đáp án: <strong class="text-emerald-700">${escapeHtml(item.correctAnswer)}</strong></span>
                             </div>
                             ${statusBadge}
                         </div>
-
                         <div class="flex items-center gap-2">
                             <span class="text-[11px] font-semibold text-indigo-700 shrink-0">Nhận xét:</span>
-                            <input type="text" data-q-idx="${idx}" value="${escapeHtml(item.adminComment || '')}" placeholder="Nhập nhận xét hoặc giải thích cho mục này..." class="admin-q-comment-input flex-1 bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-slate-800 focus:outline-none">
+                            <input type="text" data-q-idx="${idx}" value="${escapeHtml(item.adminComment || '')}" placeholder="Nhập nhận xét..." class="admin-q-comment-input flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-800 focus:outline-none focus:border-indigo-500">
                         </div>
                     </div>
                 `;
@@ -2882,28 +2853,22 @@
 
             const overallComment = document.getElementById('rev-overall-comment').value.trim();
             const nextDetails = Array.isArray(sub.details) ? sub.details.map(d => ({ ...d })) : [];
-
-            const commentInputs = document.querySelectorAll('.admin-q-comment-input');
-            commentInputs.forEach(inp => {
+            document.querySelectorAll('.admin-q-comment-input').forEach(inp => {
                 const idx = parseInt(inp.getAttribute('data-q-idx'), 10);
-                if (!isNaN(idx) && nextDetails[idx]) {
-                    nextDetails[idx].adminComment = inp.value.trim();
-                }
+                if (!isNaN(idx) && nextDetails[idx]) nextDetails[idx].adminComment = inp.value.trim();
             });
-
-            const reviewedAt = new Date().toLocaleString('vi-VN');
 
             try {
                 await rtdb.ref(`submissions/${sub.id}`).update({
-                    overallComment: overallComment,
+                    overallComment,
                     details: nextDetails,
                     hasAdminFeedback: true,
-                    reviewedAt: reviewedAt
+                    reviewedAt: new Date().toLocaleString('vi-VN')
                 });
-                showToast('Đã lưu nhận xét lên Firebase! Học sinh có thể xem ngay ở mục Lịch sử bài làm.', 'success');
+                showToast('Đã lưu nhận xét lên Firebase!', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi lưu nhận xét lên Firebase!', 'error');
+                showToast('Lỗi khi lưu nhận xét!', 'error');
             }
         }
 
