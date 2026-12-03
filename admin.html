@@ -270,7 +270,7 @@
                         <h4 class="text-sm font-bold text-slate-900">Danh sách câu hỏi & đáp án thật của đề</h4>
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="addEditingQuestion('mcq')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">+ Câu 4 đáp án</button>
-                            <button type="button" onclick="addEditingQuestion('tf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">+ Câu Đúng/Sai</button>
+                            <button type="button" onclick="addEditingQuestion('tf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">+ Câu Đúng / Sai từng ý</button>
                             <button type="button" onclick="addEditingQuestion('short')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">+ Câu trả lời ngắn</button>
                         </div>
                     </div>
@@ -376,7 +376,7 @@
                         <div>
                             <h2 class="text-xl font-bold text-slate-900">Tạo Đề Thi Mới Từ File Gốc</h2>
                             <p class="text-sm text-slate-500 mt-1">
-                                Tự động đọc chỉ các <strong>câu trắc nghiệm 4 đáp án (A/B/C/D)</strong> lên phiếu; câu <strong>Đúng/Sai</strong> hoặc <strong>Trả lời ngắn</strong> do bạn tự thêm.
+                                Tự động đọc chỉ các <strong>câu trắc nghiệm 4 đáp án (A/B/C/D)</strong> lên phiếu; câu <strong>Đúng / Sai từng ý</strong> tạo ra luôn để trống, bạn tự bấm <strong>+ Thêm ý</strong> và xóa từng ý <strong>×</strong>.
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -463,7 +463,7 @@
                                 <i data-lucide="file-up" class="w-6 h-6"></i>
                             </div>
                             <p class="text-sm font-semibold text-slate-800">Nhấn để chọn file PDF đề thi hoặc chọn các ảnh trang đề</p>
-                            <p class="text-xs text-slate-500 mt-1">Hệ thống chỉ tự đọc câu trắc nghiệm 4 đáp án (A/B/C/D) lên phiếu; Đúng/Sai và trả lời ngắn bạn tự thêm bên phiếu</p>
+                            <p class="text-xs text-slate-500 mt-1">Hệ thống chỉ tự đọc câu trắc nghiệm 4 đáp án (A/B/C/D) lên phiếu; Đúng / Sai từng ý và trả lời ngắn bạn tự thêm bên phiếu</p>
                             <div id="upload-progress-text" class="hidden mt-3 text-xs font-semibold text-indigo-600"></div>
                         </div>
                     </div>
@@ -515,7 +515,7 @@
 
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" onclick="addDraftQuestion('mcq')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">+ 4 Đáp án</button>
-                                <button type="button" onclick="addDraftQuestion('tf')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition">+ Đúng / Sai</button>
+                                <button type="button" onclick="addDraftQuestion('tf')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition">+ Đúng / Sai từng ý</button>
                                 <button type="button" onclick="addDraftQuestion('short')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">+ Trả lời ngắn</button>
                             </div>
                         </div>
@@ -1038,6 +1038,23 @@
         }
 
         // =========================================================================
+        // HELPER CHUẨN HÓA DANH SÁCH Ý ĐÚNG / SAI (LUÔN ĐỂ TRỐNG KHI TẠO MỚI)
+        // =========================================================================
+        function reindexTfStatements(statements) {
+            if (!Array.isArray(statements)) return [];
+            return statements.map((st, idx) => {
+                const key = idx < 26 ? String.fromCharCode(97 + idx) : `y${idx + 1}`;
+                return {
+                    key,
+                    label: `Ý ${key})`,
+                    text: st?.text || '',
+                    correctAnswer: st?.correctAnswer === 'Sai' ? 'Sai' : 'Đúng',
+                    defaultNote: st?.defaultNote || ''
+                };
+            });
+        }
+
+        // =========================================================================
         // CHỈNH SỬA ĐỀ ĐÃ XUẤT BẢN & ĐỌC FILE ĐÁP ÁN WORD (.docx)
         // =========================================================================
         function openEditPublishedExamModal(examId) {
@@ -1164,15 +1181,14 @@
             const q = editingExamQuestions[qIdx];
             if (!q) return;
             if (!Array.isArray(q.statements)) q.statements = [];
-            const nextIdx = q.statements.length;
-            const key = nextIdx < 26 ? String.fromCharCode(97 + nextIdx) : `y${nextIdx + 1}`;
             q.statements.push({
-                key,
-                label: `Ý ${key})`,
+                key: '',
+                label: '',
                 text: '',
                 correctAnswer: 'Đúng',
                 defaultNote: ''
             });
+            q.statements = reindexTfStatements(q.statements);
             if (!q.correctAnswer) q.correctAnswer = 'Đúng';
             renderEditingExamQuestionsList();
         }
@@ -1181,6 +1197,7 @@
             const q = editingExamQuestions[qIdx];
             if (!q || !Array.isArray(q.statements)) return;
             q.statements.splice(sIdx, 1);
+            q.statements = reindexTfStatements(q.statements);
             q.correctAnswer = q.statements[0]?.correctAnswer || '';
             renderEditingExamQuestionsList();
         }
@@ -1208,7 +1225,7 @@
                                 ${['A', 'B', 'C', 'D'].map(opt => `
                                     <button type="button" onclick="setEditingMcqAnswer(${idx}, '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold border ${q.correctAnswer === opt ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}">${opt}</button>
                                 `).join('')}
-                                <button type="button" onclick="removeEditingQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                <button type="button" onclick="removeEditingQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                             </div>
                         </div>
                     `;
@@ -1227,7 +1244,7 @@
                             </div>
                             <div class="flex items-center gap-2 flex-1 sm:max-w-xs">
                                 <input type="text" value="${escapeHtml(q.correctAnswer || '')}" oninput="setEditingShortAnswer(${idx}, this.value)" placeholder="Đáp án đúng..." class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900">
-                                <button type="button" onclick="removeEditingQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                <button type="button" onclick="removeEditingQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                             </div>
                         </div>
                     `;
@@ -1245,13 +1262,13 @@
                                 </select>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="addEditingTfStatement(${idx})" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold">+ Thêm ý</button>
-                                <button type="button" onclick="removeEditingQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                <button type="button" onclick="addEditingTfStatement(${idx})" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold hover:bg-indigo-100/60 transition">+ Thêm ý</button>
+                                <button type="button" onclick="removeEditingQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                             </div>
                         </div>
                         <div class="space-y-1.5 pl-2 border-l-2 border-indigo-300">
                             ${q.statements.length === 0
-                                ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Chưa có ý nào. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
+                                ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Đang để trống. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
                                 : q.statements.map((st, sIdx) => `
                                     <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
                                         <span class="text-xs font-bold text-indigo-950">${escapeHtml(st.label || `Ý ${st.key})`)}</span>
@@ -1259,7 +1276,7 @@
                                             ${['Đúng', 'Sai'].map(val => `
                                                 <button type="button" onclick="setEditingTfAnswer(${idx}, ${sIdx}, '${val}')" class="px-2.5 py-0.5 rounded text-xs font-bold border ${st.correctAnswer === val ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}">${val}</button>
                                             `).join('')}
-                                            <button type="button" onclick="removeEditingTfStatement(${idx}, ${sIdx})" title="Xóa ý này" class="px-1.5 py-0.5 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                            <button type="button" onclick="removeEditingTfStatement(${idx}, ${sIdx})" title="Xóa ý này" class="px-2 py-0.5 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                                         </div>
                                     </div>
                                 `).join('')}
@@ -1379,7 +1396,7 @@
                         number: Number(qNum),
                         type: entry.kind === 'tf' ? 'tf' : (entry.kind === 'short' ? 'short' : 'mcq'),
                         correctAnswer: entry.kind === 'tf' ? 'Đúng' : (entry.answer || 'A'),
-                        statements: entry.kind === 'tf' ? createDefaultTfStatements(Object.keys(entry.statements || {})) : [],
+                        statements: [],
                         defaultNote: ''
                     });
                     qIdx = editingExamQuestions.length - 1;
@@ -1408,8 +1425,8 @@
                             });
                         }
                     });
-                    targetQ.statements = existingStmts;
-                    targetQ.correctAnswer = existingStmts[0]?.correctAnswer || 'Đúng';
+                    targetQ.statements = reindexTfStatements(existingStmts);
+                    targetQ.correctAnswer = targetQ.statements[0]?.correctAnswer || 'Đúng';
                     updatedCount++;
                 } else if (entry.kind === 'mcq') {
                     targetQ.type = 'mcq';
@@ -2252,29 +2269,11 @@
             return parsedMcq.length;
         }
 
-        function createDefaultTfStatements(customLabels = null) {
-            const labels = Array.isArray(customLabels) && customLabels.length > 0 ? customLabels : [];
-            return labels.map((lbl) => ({
-                key: String(lbl).toLowerCase(),
-                label: `Ý ${String(lbl).toLowerCase()})`,
-                text: '',
-                correctAnswer: 'Đúng',
-                defaultNote: ''
-            }));
-        }
-
         function normalizeQuestionItem(q, fallbackNumber) {
             const type = q?.type === 'tf' ? 'tf' : (q?.type === 'short' ? 'short' : 'mcq');
             if (type === 'tf') {
-                const stmts = Array.isArray(q.statements)
-                    ? q.statements.map((s, idx) => ({
-                        key: s.key || String.fromCharCode(97 + idx),
-                        label: s.label || `Ý ${String.fromCharCode(97 + idx)})`,
-                        text: s.text || '',
-                        correctAnswer: s.correctAnswer === 'Sai' ? 'Sai' : 'Đúng',
-                        defaultNote: s.defaultNote || ''
-                    }))
-                    : [];
+                const rawStmts = Array.isArray(q.statements) ? q.statements : [];
+                const stmts = reindexTfStatements(rawStmts);
 
                 return {
                     number: q?.number || fallbackNumber,
@@ -2400,6 +2399,35 @@
             renderAdminAnswerKeyList();
         }
 
+        function setDraftQuestionType(idx, newType) {
+            const cur = draftQuestions[idx];
+            if (!cur) return;
+            if (newType === 'tf') {
+                draftQuestions[idx] = {
+                    ...cur,
+                    type: 'tf',
+                    statements: [],
+                    correctAnswer: ''
+                };
+            } else if (newType === 'short') {
+                draftQuestions[idx] = {
+                    ...cur,
+                    type: 'short',
+                    statements: [],
+                    correctAnswer: cur.type === 'short' ? (cur.correctAnswer || '') : ''
+                };
+            } else {
+                draftQuestions[idx] = {
+                    ...cur,
+                    type: 'mcq',
+                    statements: [],
+                    correctAnswer: ['A', 'B', 'C', 'D'].includes(cur.correctAnswer) ? cur.correctAnswer : 'A'
+                };
+            }
+            updatePointsHint();
+            renderAdminAnswerKeyList();
+        }
+
         function getTotalGradableUnits() {
             if (!Array.isArray(draftQuestions) || draftQuestions.length === 0) return 1;
             let total = 0;
@@ -2432,13 +2460,17 @@
                         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
-                                <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-semibold">Trắc nghiệm 4 ĐA</span>
+                                <select onchange="setDraftQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
+                                    <option value="mcq" selected>4 Đáp án (A/B/C/D)</option>
+                                    <option value="tf">Đúng / Sai từng ý</option>
+                                    <option value="short">Trả lời ngắn</option>
+                                </select>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 ${['A', 'B', 'C', 'D'].map(opt => `
                                     <button type="button" onclick="setQuestionCorrectAnswer(${idx}, '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${q.correctAnswer === opt ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">${opt}</button>
                                 `).join('')}
-                                <button type="button" onclick="removeDraftQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                <button type="button" onclick="removeDraftQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                             </div>
                         </div>
                     `;
@@ -2449,11 +2481,15 @@
                         <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
-                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">Trả lời ngắn</span>
+                                <select onchange="setDraftQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
+                                    <option value="mcq">4 Đáp án (A/B/C/D)</option>
+                                    <option value="tf">Đúng / Sai từng ý</option>
+                                    <option value="short" selected>Trả lời ngắn</option>
+                                </select>
                             </div>
                             <div class="flex items-center gap-2 flex-1 sm:max-w-xs">
                                 <input type="text" value="${escapeHtml(q.correctAnswer || '')}" oninput="setQuestionCorrectAnswer(${idx}, this.value)" placeholder="Đáp án đúng..." class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900">
-                                <button type="button" onclick="removeDraftQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                <button type="button" onclick="removeDraftQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                             </div>
                         </div>
                     `;
@@ -2461,19 +2497,23 @@
 
                 return `
                     <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/35 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
-                                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold">Đúng / Sai theo ý</span>
+                                <select onchange="setDraftQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
+                                    <option value="mcq">4 Đáp án (A/B/C/D)</option>
+                                    <option value="tf" selected>Đúng / Sai từng ý</option>
+                                    <option value="short">Trả lời ngắn</option>
+                                </select>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="addDraftTfStatement(${idx})" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold">+ Thêm ý</button>
-                                <button type="button" onclick="removeDraftQuestion(${idx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                <button type="button" onclick="addDraftTfStatement(${idx})" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold hover:bg-indigo-100/60 transition">+ Thêm ý</button>
+                                <button type="button" onclick="removeDraftQuestion(${idx})" title="Xóa câu này" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                             </div>
                         </div>
                         <div class="space-y-1.5 pl-2 border-l-2 border-indigo-300">
                             ${q.statements.length === 0
-                                ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Chưa có ý nào. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
+                                ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Đang để trống. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
                                 : q.statements.map((st, sIdx) => `
                                     <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
                                         <span class="text-xs font-bold text-indigo-950">${escapeHtml(st.label || `Ý ${st.key})`)}</span>
@@ -2481,7 +2521,7 @@
                                             ${['Đúng', 'Sai'].map(val => `
                                                 <button type="button" onclick="setDraftTfAnswer(${idx}, ${sIdx}, '${val}')" class="px-2.5 py-0.5 rounded text-xs font-bold border ${st.correctAnswer === val ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}">${val}</button>
                                             `).join('')}
-                                            <button type="button" onclick="removeDraftTfStatement(${idx}, ${sIdx})" title="Xóa ý này" class="px-1.5 py-0.5 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
+                                            <button type="button" onclick="removeDraftTfStatement(${idx}, ${sIdx})" title="Xóa ý này" class="px-2 py-0.5 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">×</button>
                                         </div>
                                     </div>
                                 `).join('')}
@@ -2501,9 +2541,8 @@
             const q = draftQuestions[qIdx];
             if (!q) return;
             if (!Array.isArray(q.statements)) q.statements = [];
-            const nextIdx = q.statements.length;
-            const key = nextIdx < 26 ? String.fromCharCode(97 + nextIdx) : `y${nextIdx + 1}`;
-            q.statements.push({ key, label: `Ý ${key})`, text: '', correctAnswer: 'Đúng', defaultNote: '' });
+            q.statements.push({ key: '', label: '', text: '', correctAnswer: 'Đúng', defaultNote: '' });
+            q.statements = reindexTfStatements(q.statements);
             if (!q.correctAnswer) q.correctAnswer = 'Đúng';
             updatePointsHint();
             renderAdminAnswerKeyList();
@@ -2513,6 +2552,7 @@
             const q = draftQuestions[qIdx];
             if (!q || !Array.isArray(q.statements)) return;
             q.statements.splice(sIdx, 1);
+            q.statements = reindexTfStatements(q.statements);
             q.correctAnswer = q.statements[0]?.correctAnswer || '';
             updatePointsHint();
             renderAdminAnswerKeyList();
