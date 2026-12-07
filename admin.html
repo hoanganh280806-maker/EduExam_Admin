@@ -391,6 +391,85 @@
                         </div>
                     </div>
 
+                    <!-- PHÂN LOẠI ĐỀ THEO LỚP / MÔN / DẠNG / ĐỘ KHÓ & ÔN THI LỚN -->
+                    <div class="mt-5 p-4 rounded-2xl bg-indigo-50/45 border border-indigo-200/90 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i data-lucide="folder-tree" class="w-4 h-4 text-indigo-600"></i>
+                                    <span>Phân loại Đề: Lớp / Cấp • Môn học • Đề thi / Luyện tập • Mức độ</span>
+                                </h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Chọn phân loại rõ ràng để học sinh tìm đúng đề theo lớp, môn, dạng bài hoặc mục ôn thi lớn.</p>
+                            </div>
+                            <span id="draft-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Dễ</span>
+                        </div>
+
+                        <!-- Mục lớn nổi bật bên cạnh phân loại lớp/môn -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" id="cat-track-btn-thptqg" onclick="selectSpecialExamTrack('Ôn thi THPT Quốc Gia')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn</div>
+                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi THPT Quốc Gia</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold">THPT / 12</span>
+                            </button>
+
+                            <button type="button" id="cat-track-btn-vao10" onclick="selectSpecialExamTrack('Ôn thi vào 10')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn</div>
+                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi vào 10</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">THCS / 9</span>
+                            </button>
+                        </div>
+
+                        <!-- Các bước chọn: Lớp -> Môn -> Đề thi / Luyện tập -> Dễ / Trung bình / Nâng cao -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp & Lớp</label>
+                                <select id="draft-grade-select" onchange="handleDraftCategoryHierarchyChange('grade')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                                    <optgroup label="THCS (Lớp 6 - 9)">
+                                        <option value="Lớp 6" data-level="THCS">THCS — Lớp 6</option>
+                                        <option value="Lớp 7" data-level="THCS">THCS — Lớp 7</option>
+                                        <option value="Lớp 8" data-level="THCS">THCS — Lớp 8</option>
+                                        <option value="Lớp 9" data-level="THCS">THCS — Lớp 9</option>
+                                    </optgroup>
+                                    <optgroup label="THPT (Lớp 10 - 12)">
+                                        <option value="Lớp 10" data-level="THPT">THPT — Lớp 10</option>
+                                        <option value="Lớp 11" data-level="THPT">THPT — Lớp 11</option>
+                                        <option value="Lớp 12" data-level="THPT">THPT — Lớp 12</option>
+                                    </optgroup>
+                                    <optgroup label="Mục ôn thi chuyên biệt">
+                                        <option value="Ôn thi vào 10" data-level="Ôn thi vào 10">Ôn thi vào 10</option>
+                                        <option value="Ôn thi THPT Quốc Gia" data-level="Ôn thi THPT Quốc Gia">Ôn thi THPT Quốc Gia</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">2. Chọn Môn học</label>
+                                <select id="draft-subject-select" onchange="handleDraftCategoryHierarchyChange('subject')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">3. Chọn Đề thi hoặc Luyện tập</label>
+                                <select id="draft-exam-mode-select" onchange="handleDraftCategoryHierarchyChange('mode')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                                    <option value="Đề thi">Đề thi</option>
+                                    <option value="Luyện tập">Luyện tập</option>
+                                </select>
+                            </div>
+
+                            <div id="draft-difficulty-wrap">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Cấp độ đề thi</label>
+                                <select id="draft-difficulty-select" onchange="handleDraftCategoryHierarchyChange('difficulty')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-900 focus:outline-none focus:border-indigo-500">
+                                    <option value="Dễ">Dễ</option>
+                                    <option value="Trung bình">Trung bình</option>
+                                    <option value="Nâng cao">Nâng cao</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5">
                         <div class="md:col-span-6">
                             <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tên đề thi <span class="text-rose-500">*</span></label>
@@ -768,6 +847,132 @@
         let editingExamTitle = '';
         let editingExamDuration = 45;
         let editingExamQuestions = [];
+
+        // =========================================================================
+        // PHÂN LOẠI ĐỀ THI (THCS 6-9, THPT 10-12, ÔN THI THPT QG, ÔN THI VÀO 10)
+        // =========================================================================
+        const SUBJECTS_BY_GRADE_GROUP = {
+            THCS: ['Ngữ văn', 'Toán', 'Ngoại ngữ', 'Lịch sử', 'Địa lí', 'Tin học'],
+            THPT: ['Ngữ văn', 'Toán', 'Tiếng Anh', 'Lịch sử', 'Địa lí'],
+            'Ôn thi vào 10': ['Ngữ văn', 'Toán', 'Ngoại ngữ', 'Tiếng Anh', 'Lịch sử', 'Địa lí', 'Tin học'],
+            'Ôn thi THPT Quốc Gia': ['Ngữ văn', 'Toán', 'Tiếng Anh', 'Lịch sử', 'Địa lí']
+        };
+
+        function getGradeLevelGroup(gradeVal) {
+            if (['Lớp 6', 'Lớp 7', 'Lớp 8', 'Lớp 9'].includes(gradeVal)) return 'THCS';
+            if (['Lớp 10', 'Lớp 11', 'Lớp 12'].includes(gradeVal)) return 'THPT';
+            if (gradeVal === 'Ôn thi vào 10') return 'Ôn thi vào 10';
+            if (gradeVal === 'Ôn thi THPT Quốc Gia') return 'Ôn thi THPT Quốc Gia';
+            return 'THCS';
+        }
+
+        function populateDraftSubjectsForGrade(gradeVal, preferredSubject = '') {
+            const groupKey = getGradeLevelGroup(gradeVal);
+            const subjects = SUBJECTS_BY_GRADE_GROUP[groupKey] || SUBJECTS_BY_GRADE_GROUP.THCS;
+            const subjSelect = document.getElementById('draft-subject-select');
+            if (!subjSelect) return;
+
+            subjSelect.innerHTML = subjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            if (preferredSubject && subjects.includes(preferredSubject)) {
+                subjSelect.value = preferredSubject;
+            } else {
+                subjSelect.value = subjects[0];
+            }
+        }
+
+        function updateDraftCategoryPreviewAndUi() {
+            const gradeSelect = document.getElementById('draft-grade-select');
+            const subjSelect = document.getElementById('draft-subject-select');
+            const modeSelect = document.getElementById('draft-exam-mode-select');
+            const diffSelect = document.getElementById('draft-difficulty-select');
+            const diffWrap = document.getElementById('draft-difficulty-wrap');
+            const previewEl = document.getElementById('draft-category-preview');
+            const btnThptQg = document.getElementById('cat-track-btn-thptqg');
+            const btnVao10 = document.getElementById('cat-track-btn-vao10');
+
+            const grade = gradeSelect?.value || 'Lớp 6';
+            const levelGroup = getGradeLevelGroup(grade);
+            const subject = subjSelect?.value || 'Toán';
+            const examMode = modeSelect?.value || 'Đề thi';
+            const difficulty = diffSelect?.value || 'Dễ';
+
+            const showDifficulty = (examMode === 'Đề thi');
+            if (diffWrap) diffWrap.classList.toggle('hidden', !showDifficulty);
+
+            const isThptQg = grade === 'Ôn thi THPT Quốc Gia';
+            const isVao10 = grade === 'Ôn thi vào 10';
+
+            if (btnThptQg) {
+                btnThptQg.className = isThptQg
+                    ? 'p-3.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2';
+            }
+            if (btnVao10) {
+                btnVao10.className = isVao10
+                    ? 'p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2';
+            }
+
+            if (previewEl) {
+                const levelPart = (grade === levelGroup) ? grade : `${levelGroup} • ${grade}`;
+                const diffPart = showDifficulty ? ` • ${difficulty}` : '';
+                previewEl.textContent = `${levelPart} • ${subject} • ${examMode}${diffPart}`;
+            }
+        }
+
+        function handleDraftCategoryHierarchyChange(changedStep) {
+            const gradeSelect = document.getElementById('draft-grade-select');
+            const subjSelect = document.getElementById('draft-subject-select');
+            const curGrade = gradeSelect?.value || 'Lớp 6';
+            const curSubj = subjSelect?.value || '';
+
+            if (changedStep === 'grade') {
+                populateDraftSubjectsForGrade(curGrade, curSubj);
+            }
+            updateDraftCategoryPreviewAndUi();
+        }
+
+        function selectSpecialExamTrack(trackName) {
+            const gradeSelect = document.getElementById('draft-grade-select');
+            if (!gradeSelect) return;
+            gradeSelect.value = trackName;
+            populateDraftSubjectsForGrade(trackName);
+            updateDraftCategoryPreviewAndUi();
+        }
+
+        function getDraftCategoryPayload() {
+            const grade = document.getElementById('draft-grade-select')?.value || 'Lớp 6';
+            const levelGroup = getGradeLevelGroup(grade);
+            const subject = document.getElementById('draft-subject-select')?.value || 'Toán';
+            const examMode = document.getElementById('draft-exam-mode-select')?.value || 'Đề thi';
+            const difficulty = examMode === 'Đề thi'
+                ? (document.getElementById('draft-difficulty-select')?.value || 'Dễ')
+                : '';
+
+            return {
+                levelGroup,
+                grade,
+                subject,
+                examMode,
+                difficulty
+            };
+        }
+
+        function formatExamCategoryBadgeText(ex) {
+            const grade = ex?.grade || '';
+            const levelGroup = ex?.levelGroup || '';
+            const subject = ex?.subject || '';
+            const examMode = ex?.examMode || '';
+            const difficulty = ex?.difficulty || '';
+
+            const parts = [];
+            if (levelGroup && grade && levelGroup !== grade) parts.push(`${levelGroup} - ${grade}`);
+            else if (grade || levelGroup) parts.push(grade || levelGroup);
+            if (subject) parts.push(subject);
+            if (examMode) parts.push(examMode);
+            if (examMode === 'Đề thi' && difficulty) parts.push(difficulty);
+            return parts.join(' • ');
+        }
 
         function getEstimatedServerNow() {
             return Date.now() + serverTimeOffsetMs;
@@ -2015,6 +2220,8 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
+            populateDraftSubjectsForGrade('Lớp 6');
+            updateDraftCategoryPreviewAndUi();
             initDefaultDraftQuestions(10);
             toggleScheduleInputs('draft');
             attachAdminRealtimeListeners();
@@ -2570,6 +2777,7 @@
             const title = document.getElementById('exam-title-input').value.trim();
             const duration = parseInt(document.getElementById('exam-duration-input').value, 10) || 45;
             const myPid = String(currentAdminSession?.privateId || '').toUpperCase();
+            const categoryPayload = getDraftCategoryPayload();
 
             if (!myPid) {
                 showToast('Vui lòng đăng nhập Admin trước khi xuất bản đề!', 'error');
@@ -2595,6 +2803,7 @@
             const examObj = {
                 id: examId,
                 title,
+                ...categoryPayload,
                 adminPrivateId: myPid,
                 createdByAdmin: currentAdminSession?.user || '',
                 durationMinutes: duration,
@@ -2671,6 +2880,7 @@
 
             grid.innerHTML = exams.map(ex => {
                 const st = getExamAccessState(ex, now);
+                const catText = formatExamCategoryBadgeText(ex);
                 return `
                     <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
                         <div class="h-44 bg-slate-100 relative overflow-hidden flex items-center justify-center border-b border-slate-100">
@@ -2680,6 +2890,7 @@
                         </div>
                         <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
                             <div>
+                                ${catText ? `<div class="mb-1.5 inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">${escapeHtml(catText)}</div>` : ''}
                                 <h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(ex.title)}</h3>
                                 <p class="text-xs text-slate-500 mt-1">${ex.questions?.length || 0} câu • ${ex.durationMinutes || 45} phút • ${escapeHtml(ex.createdAt || '')}</p>
                             </div>
