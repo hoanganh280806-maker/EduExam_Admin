@@ -399,7 +399,7 @@
                         </div>
                     </div>
 
-                    <!-- PHÂN LOẠI ĐỀ THEO LỚP / MÔN / DẠNG / ĐỘ KHÓ & ÔN THI LỚN -->
+                    <!-- PHÂN LOẠI ĐỀ THEO LỚP / MÔN / DẠNG / MỨC ĐỘ & ÔN THI LỚN -->
                     <div class="mt-5 p-4 rounded-2xl bg-indigo-50/45 border border-indigo-200/90 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -409,7 +409,7 @@
                                 </h3>
                                 <p class="text-xs text-slate-600 mt-0.5">Chọn phân loại rõ ràng để học sinh tìm đúng đề theo lớp, môn, dạng bài hoặc mục ôn thi lớn.</p>
                             </div>
-                            <span id="draft-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Dễ</span>
+                            <span id="draft-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Nhận biết</span>
                         </div>
 
                         <!-- Mục lớn nổi bật bên cạnh phân loại lớp/môn -->
@@ -431,7 +431,7 @@
                             </button>
                         </div>
 
-                        <!-- Các bước chọn: Lớp -> Môn -> Đề thi / Luyện tập -> Dễ / Trung bình / Nâng cao -->
+                        <!-- Các bước chọn: Lớp -> Môn -> Đề thi / Luyện tập -> Mức độ -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp & Lớp</label>
@@ -468,11 +468,13 @@
                             </div>
 
                             <div id="draft-difficulty-wrap">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Cấp độ đề thi</label>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Mức độ</label>
                                 <select id="draft-difficulty-select" onchange="handleDraftCategoryHierarchyChange('difficulty')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-900 focus:outline-none focus:border-indigo-500">
-                                    <option value="Dễ">Dễ</option>
-                                    <option value="Trung bình">Trung bình</option>
-                                    <option value="Nâng cao">Nâng cao</option>
+                                    <option value="Nhận biết">Nhận biết</option>
+                                    <option value="Thông hiểu">Thông hiểu</option>
+                                    <option value="Vận dụng">Vận dụng</option>
+                                    <option value="Vận dụng cao">Vận dụng cao</option>
+                                    <option value="Tổng hợp">Tổng hợp</option>
                                 </select>
                             </div>
                         </div>
@@ -645,7 +647,7 @@
                         </button>
                     </div>
 
-                    <!-- PHÂN LOẠI VIDEO THEO CẤP / LỚP / MÔN / DẠNG / ĐỘ KHÓ & ÔN THI LỚN -->
+                    <!-- PHÂN LOẠI VIDEO THEO CẤP / LỚP / MÔN / DẠNG / MỨC ĐỘ & ÔN THI LỚN -->
                     <div class="mt-5 p-4 rounded-2xl bg-indigo-50/45 border border-indigo-200/90 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -653,9 +655,9 @@
                                     <i data-lucide="folder-tree" class="w-4 h-4 text-indigo-600"></i>
                                     <span>Phân loại Video: Cấp / Lớp • Môn học • Đề thi / Luyện tập • Mức độ</span>
                                 </h3>
-                                <p class="text-xs text-slate-600 mt-0.5">Chọn nhanh cấp học hoặc mục ôn thi lớn, sau đó chọn lớp, môn, dạng bài và cấp độ.</p>
+                                <p class="text-xs text-slate-600 mt-0.5">Chọn nhanh cấp học hoặc mục ôn thi lớn, sau đó chọn lớp, môn, dạng bài và mức độ.</p>
                             </div>
-                            <span id="video-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Dễ</span>
+                            <span id="video-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Nhận biết</span>
                         </div>
 
                         <!-- Thẻ chọn nhanh các Cấp & Mục ôn thi lớn -->
@@ -693,7 +695,7 @@
                             </button>
                         </div>
 
-                        <!-- Các bước chọn: Cấp & Lớp -> Môn -> Đề thi / Luyện tập -> Dễ / Trung bình / Nâng cao -->
+                        <!-- Các bước chọn: Cấp & Lớp -> Môn -> Đề thi / Luyện tập -> Mức độ -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp & Lớp</label>
@@ -730,11 +732,13 @@
                             </div>
 
                             <div id="video-difficulty-wrap">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Cấp độ</label>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Mức độ</label>
                                 <select id="video-difficulty-select" onchange="handleVideoCategoryHierarchyChange('difficulty')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-900 focus:outline-none focus:border-indigo-500">
-                                    <option value="Dễ">Dễ</option>
-                                    <option value="Trung bình">Trung bình</option>
-                                    <option value="Nâng cao">Nâng cao</option>
+                                    <option value="Nhận biết">Nhận biết</option>
+                                    <option value="Thông hiểu">Thông hiểu</option>
+                                    <option value="Vận dụng">Vận dụng</option>
+                                    <option value="Vận dụng cao">Vận dụng cao</option>
+                                    <option value="Tổng hợp">Tổng hợp</option>
                                 </select>
                             </div>
                         </div>
@@ -1127,7 +1131,7 @@
             const levelGroup = getGradeLevelGroup(grade);
             const subject = subjSelect?.value || 'Toán';
             const examMode = modeSelect?.value || 'Đề thi';
-            const difficulty = diffSelect?.value || 'Dễ';
+            const difficulty = diffSelect?.value || 'Nhận biết';
 
             const showDifficulty = (examMode === 'Đề thi');
             if (diffWrap) diffWrap.classList.toggle('hidden', !showDifficulty);
@@ -1179,7 +1183,7 @@
             const subject = document.getElementById('draft-subject-select')?.value || 'Toán';
             const examMode = document.getElementById('draft-exam-mode-select')?.value || 'Đề thi';
             const difficulty = examMode === 'Đề thi'
-                ? (document.getElementById('draft-difficulty-select')?.value || 'Dễ')
+                ? (document.getElementById('draft-difficulty-select')?.value || 'Nhận biết')
                 : '';
 
             return {
@@ -1240,7 +1244,7 @@
             const levelGroup = getGradeLevelGroup(grade);
             const subject = subjSelect?.value || 'Toán';
             const examMode = modeSelect?.value || 'Đề thi';
-            const difficulty = diffSelect?.value || 'Dễ';
+            const difficulty = diffSelect?.value || 'Nhận biết';
 
             const showDifficulty = (examMode === 'Đề thi');
             if (diffWrap) diffWrap.classList.toggle('hidden', !showDifficulty);
@@ -1313,7 +1317,7 @@
             const subject = document.getElementById('video-subject-select')?.value || 'Toán';
             const examMode = document.getElementById('video-exam-mode-select')?.value || 'Đề thi';
             const difficulty = examMode === 'Đề thi'
-                ? (document.getElementById('video-difficulty-select')?.value || 'Dễ')
+                ? (document.getElementById('video-difficulty-select')?.value || 'Nhận biết')
                 : '';
 
             return {
