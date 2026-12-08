@@ -306,7 +306,7 @@
                     </div>
                 </div>
 
-                <!-- Navigation Tabs -->
+                <!-- Navigation Tabs (Có thẻ Kho video dạy học riêng) -->
                 <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs sm:text-sm overflow-x-auto max-w-full">
                     <button onclick="switchAdminTab('upload')" id="tab-btn-upload" class="px-2.5 py-1.5 rounded-lg font-semibold bg-white text-indigo-700 shadow-xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="file-plus-2" class="w-4 h-4"></i>
@@ -314,7 +314,11 @@
                     </button>
                     <button onclick="switchAdminTab('videos')" id="tab-btn-videos" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="video" class="w-4 h-4"></i>
-                        <span>Video dạy học (<span id="badge-videos-count">0</span>)</span>
+                        <span>Thêm video</span>
+                    </button>
+                    <button onclick="switchAdminTab('video-bank')" id="tab-btn-video-bank" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <i data-lucide="film" class="w-4 h-4"></i>
+                        <span>Kho video (<span id="badge-videos-count">0</span>)</span>
                     </button>
                     <button onclick="switchAdminTab('manage')" id="tab-btn-manage" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="layers" class="w-4 h-4"></i>
@@ -625,51 +629,71 @@
                 </div>
             </section>
 
-            <!-- TAB VIDEO DẠY HỌC (LOGIC PHÂN LOẠI Y HỆT THÊM ĐỀ THI) -->
+            <!-- TAB THÊM VIDEO DẠY HỌC (CHIA CÁC CẤP NHƯ THÊM ĐỀ THI) -->
             <section id="tab-videos" class="hidden fade-in space-y-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                         <div>
                             <h2 class="text-xl font-bold text-slate-900">Thêm Video Dạy Học</h2>
                             <p class="text-sm text-slate-500 mt-1">
-                                Phân loại Cấp/Lớp • Môn học • Đề thi / Luyện tập • Mức độ giống hệt thêm đề thi. Chỉ hỗ trợ dán link video (YouTube hoặc link video trực tiếp).
+                                Chia Cấp/Lớp • Môn học • Đề thi / Luyện tập • Mức độ giống hệt thêm đề thi. Chỉ hỗ trợ dán link video (YouTube hoặc link video trực tiếp).
                             </p>
                         </div>
+                        <button type="button" onclick="switchAdminTab('video-bank')" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+                            <i data-lucide="film" class="w-4 h-4"></i>
+                            <span>Mở Kho video dạy học (<span id="btn-inline-video-bank-count">0</span>)</span>
+                        </button>
                     </div>
 
-                    <!-- PHÂN LOẠI VIDEO THEO LỚP / MÔN / DẠNG / ĐỘ KHÓ & ÔN THI LỚN -->
+                    <!-- PHÂN LOẠI VIDEO THEO CẤP / LỚP / MÔN / DẠNG / ĐỘ KHÓ & ÔN THI LỚN -->
                     <div class="mt-5 p-4 rounded-2xl bg-indigo-50/45 border border-indigo-200/90 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                                     <i data-lucide="folder-tree" class="w-4 h-4 text-indigo-600"></i>
-                                    <span>Phân loại Video: Lớp / Cấp • Môn học • Đề thi / Luyện tập • Mức độ</span>
+                                    <span>Phân loại Video: Cấp / Lớp • Môn học • Đề thi / Luyện tập • Mức độ</span>
                                 </h3>
-                                <p class="text-xs text-slate-600 mt-0.5">Chọn phân loại rõ ràng để học sinh tìm đúng video theo lớp, môn, dạng bài hoặc mục ôn thi lớn.</p>
+                                <p class="text-xs text-slate-600 mt-0.5">Chọn nhanh cấp học hoặc mục ôn thi lớn, sau đó chọn lớp, môn, dạng bài và cấp độ.</p>
                             </div>
                             <span id="video-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Dễ</span>
                         </div>
 
-                        <!-- Mục lớn nổi bật bên cạnh phân loại lớp/môn -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button type="button" id="vid-track-btn-thptqg" onclick="selectSpecialVideoTrack('Ôn thi THPT Quốc Gia')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
+                        <!-- Thẻ chọn nhanh các Cấp & Mục ôn thi lớn -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <button type="button" id="vid-level-btn-thcs" onclick="selectVideoLevelGroup('THCS')" class="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/70 text-left transition flex items-center justify-between gap-2 shadow-xs">
                                 <div>
-                                    <div class="text-[11px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn</div>
-                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi THPT Quốc Gia</div>
+                                    <div class="text-[10px] font-extrabold uppercase text-indigo-700">Cấp học</div>
+                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">THCS (Lớp 6 - 9)</div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold">THPT / 12</span>
+                                <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-bold">6 - 9</span>
                             </button>
 
-                            <button type="button" id="vid-track-btn-vao10" onclick="selectSpecialVideoTrack('Ôn thi vào 10')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="vid-level-btn-thpt" onclick="selectVideoLevelGroup('THPT')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[11px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn</div>
+                                    <div class="text-[10px] font-extrabold uppercase text-indigo-700">Cấp học</div>
+                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">THPT (Lớp 10 - 12)</div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-bold">10 - 12</span>
+                            </button>
+
+                            <button type="button" id="vid-track-btn-vao10" onclick="selectSpecialVideoTrack('Ôn thi vào 10')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn</div>
                                     <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi vào 10</div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">THCS / 9</span>
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">THCS / 9</span>
+                            </button>
+
+                            <button type="button" id="vid-track-btn-thptqg" onclick="selectSpecialVideoTrack('Ôn thi THPT Quốc Gia')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn</div>
+                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi THPT Quốc Gia</div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold">THPT / 12</span>
                             </button>
                         </div>
 
-                        <!-- Các bước chọn: Lớp -> Môn -> Đề thi / Luyện tập -> Dễ / Trung bình / Nâng cao -->
+                        <!-- Các bước chọn: Cấp & Lớp -> Môn -> Đề thi / Luyện tập -> Dễ / Trung bình / Nâng cao -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp & Lớp</label>
@@ -760,15 +784,60 @@
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- Danh sách Video đã xuất bản -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <!-- TAB KHO VIDEO DẠY HỌC RIÊNG -->
+            <section id="tab-video-bank" class="hidden fade-in space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                         <div>
-                            <h3 class="text-lg font-bold text-slate-900">Kho Video dạy học đã xuất bản</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Đồng bộ realtime theo ID Private của bạn.</p>
+                            <h2 class="text-xl font-bold text-slate-900">Kho Video Dạy Học</h2>
+                            <p class="text-xs text-slate-500 mt-1">Quản lý và lọc toàn bộ video dạy học theo Cấp / Lớp • Môn học • Đề thi / Luyện tập • Mức độ.</p>
+                        </div>
+                        <button onclick="switchAdminTab('videos')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Thêm video mới
+                        </button>
+                    </div>
+
+                    <!-- Bộ lọc Kho video theo cấp / lớp / dạng -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tìm kiếm video</label>
+                            <input type="text" id="vid-bank-search" oninput="renderManagedVideosGrid()" placeholder="Tên bài giảng hoặc môn..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cấp / Mục ôn thi</label>
+                            <select id="vid-bank-level-filter" onchange="renderManagedVideosGrid()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
+                                <option value="">Tất cả cấp & mục</option>
+                                <option value="THCS">THCS (Lớp 6 - 9)</option>
+                                <option value="THPT">THPT (Lớp 10 - 12)</option>
+                                <option value="Ôn thi vào 10">Ôn thi vào 10</option>
+                                <option value="Ôn thi THPT Quốc Gia">Ôn thi THPT Quốc Gia</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Lớp cụ thể</label>
+                            <select id="vid-bank-grade-filter" onchange="renderManagedVideosGrid()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
+                                <option value="">Tất cả lớp</option>
+                                <option value="Lớp 6">Lớp 6</option>
+                                <option value="Lớp 7">Lớp 7</option>
+                                <option value="Lớp 8">Lớp 8</option>
+                                <option value="Lớp 9">Lớp 9</option>
+                                <option value="Lớp 10">Lớp 10</option>
+                                <option value="Lớp 11">Lớp 11</option>
+                                <option value="Lớp 12">Lớp 12</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Dạng bài</label>
+                            <select id="vid-bank-mode-filter" onchange="renderManagedVideosGrid()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
+                                <option value="">Tất cả dạng</option>
+                                <option value="Đề thi">Đề thi</option>
+                                <option value="Luyện tập">Luyện tập</option>
+                            </select>
                         </div>
                     </div>
+
                     <div id="admin-videos-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
                 </div>
             </section>
@@ -1139,7 +1208,7 @@
         }
 
         // =========================================================================
-        // LOGIC VIDEO DẠY HỌC (Y HỆT LOGIC PHÂN LOẠI & XUẤT BẢN NHƯ ĐỀ THI — CHỈ DÁN LINK)
+        // LOGIC VIDEO DẠY HỌC (CHIA CẤP NHƯ ĐỀ THI + KHO VIDEO RIÊNG)
         // =========================================================================
         function populateVideoSubjectsForGrade(gradeVal, preferredSubject = '') {
             const groupKey = getGradeLevelGroup(gradeVal);
@@ -1162,6 +1231,8 @@
             const diffSelect = document.getElementById('video-difficulty-select');
             const diffWrap = document.getElementById('video-difficulty-wrap');
             const previewEl = document.getElementById('video-category-preview');
+            const btnThcs = document.getElementById('vid-level-btn-thcs');
+            const btnThpt = document.getElementById('vid-level-btn-thpt');
             const btnThptQg = document.getElementById('vid-track-btn-thptqg');
             const btnVao10 = document.getElementById('vid-track-btn-vao10');
 
@@ -1174,18 +1245,30 @@
             const showDifficulty = (examMode === 'Đề thi');
             if (diffWrap) diffWrap.classList.toggle('hidden', !showDifficulty);
 
+            const isThcs = levelGroup === 'THCS';
+            const isThpt = levelGroup === 'THPT';
             const isThptQg = grade === 'Ôn thi THPT Quốc Gia';
             const isVao10 = grade === 'Ôn thi vào 10';
 
+            if (btnThcs) {
+                btnThcs.className = isThcs
+                    ? 'p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/80 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2';
+            }
+            if (btnThpt) {
+                btnThpt.className = isThpt
+                    ? 'p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/80 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2';
+            }
             if (btnThptQg) {
                 btnThptQg.className = isThptQg
-                    ? 'p-3.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
-                    : 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2';
+                    ? 'p-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2';
             }
             if (btnVao10) {
                 btnVao10.className = isVao10
-                    ? 'p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
-                    : 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2';
+                    ? 'p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2';
             }
 
             if (previewEl) {
@@ -1204,6 +1287,15 @@
             if (changedStep === 'grade') {
                 populateVideoSubjectsForGrade(curGrade, curSubj);
             }
+            updateVideoCategoryPreviewAndUi();
+        }
+
+        function selectVideoLevelGroup(levelGroup) {
+            const gradeSelect = document.getElementById('video-grade-select');
+            if (!gradeSelect) return;
+            const defaultGrade = levelGroup === 'THPT' ? 'Lớp 10' : 'Lớp 6';
+            gradeSelect.value = defaultGrade;
+            populateVideoSubjectsForGrade(defaultGrade);
             updateVideoCategoryPreviewAndUi();
         }
 
@@ -1321,7 +1413,8 @@
             try {
                 await rtdb.ref(`videos/${videoId}`).set(videoObj);
                 clearTeachingVideoDraft();
-                showToast('Đã lưu & xuất bản video dạy học lên Firebase thành công!', 'success');
+                showToast('Đã lưu & xuất bản video dạy học lên Kho video thành công!', 'success');
+                switchAdminTab('video-bank');
             } catch (err) {
                 console.error(err);
                 showToast('Lỗi khi lưu video dạy học lên Firebase!', 'error');
@@ -1331,12 +1424,30 @@
         function renderManagedVideosGrid() {
             const grid = document.getElementById('admin-videos-grid');
             const badge = document.getElementById('badge-videos-count');
-            const videos = cachedVideos;
-            if (badge) badge.textContent = videos.length;
+            const inlineBadge = document.getElementById('btn-inline-video-bank-count');
+            const allVideos = cachedVideos;
+            if (badge) badge.textContent = allVideos.length;
+            if (inlineBadge) inlineBadge.textContent = allVideos.length;
             if (!grid) return;
 
+            const search = (document.getElementById('vid-bank-search')?.value || '').trim().toLowerCase();
+            const levelFilter = document.getElementById('vid-bank-level-filter')?.value || '';
+            const gradeFilter = document.getElementById('vid-bank-grade-filter')?.value || '';
+            const modeFilter = document.getElementById('vid-bank-mode-filter')?.value || '';
+
+            const videos = allVideos.filter(vid => {
+                if (levelFilter && vid.levelGroup !== levelFilter && vid.grade !== levelFilter) return false;
+                if (gradeFilter && vid.grade !== gradeFilter) return false;
+                if (modeFilter && vid.examMode !== modeFilter) return false;
+                if (search) {
+                    const hay = `${vid.title || ''} ${vid.subject || ''} ${vid.grade || ''} ${vid.description || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
             if (videos.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 space-y-1.5 border-2 border-dashed border-slate-200 rounded-2xl"><p class="text-sm font-semibold text-slate-600">Chưa có video dạy học nào được xuất bản</p><p class="text-xs">Điền thông tin ở phía trên để thêm video đầu tiên.</p></div>`;
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 space-y-1.5 border-2 border-dashed border-slate-200 rounded-2xl"><p class="text-sm font-semibold text-slate-600">Không có video dạy học nào khớp với bộ lọc</p><p class="text-xs">Bấm "Thêm video mới" để xuất bản video đầu tiên hoặc đổi bộ lọc.</p></div>`;
                 return;
             }
 
@@ -2608,6 +2719,8 @@
             document.getElementById('badge-subs-count').textContent = subs.length;
             const vidBadge = document.getElementById('badge-videos-count');
             if (vidBadge) vidBadge.textContent = videos.length;
+            const inlineVidBadge = document.getElementById('btn-inline-video-bank-count');
+            if (inlineVidBadge) inlineVidBadge.textContent = videos.length;
 
             syncSubmissionExamFilterOptions();
             renderManagedExamsGrid();
@@ -2690,7 +2803,7 @@
             if (currentAdminSession?.user && !currentAdminSession.disabled && currentAdminSessionId) {
                 writeHeartbeatOnce(currentAdminSession.user, true);
             }
-            ['upload', 'videos', 'manage', 'submissions', 'students'].forEach(t => {
+            ['upload', 'videos', 'video-bank', 'manage', 'submissions', 'students'].forEach(t => {
                 const sec = document.getElementById(`tab-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (!sec || !btn) return;
@@ -2702,7 +2815,7 @@
                     btn.className = 'px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0';
                 }
             });
-            if (tab === 'videos' || tab === 'manage' || tab === 'submissions' || tab === 'students') {
+            if (tab === 'videos' || tab === 'video-bank' || tab === 'manage' || tab === 'submissions' || tab === 'students') {
                 refreshFilteredAdminCollections();
             }
         }
