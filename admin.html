@@ -541,8 +541,8 @@
                             <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3">
                                 <i data-lucide="file-up" class="w-6 h-6"></i>
                             </div>
-                            <p class="text-sm font-semibold text-slate-800">Nhấn để chọn file PDF đề thi hoặc chọn các ảnh trang đề</p>
-                            <p class="text-xs text-slate-500 mt-1">Hệ thống chỉ tự đọc câu trắc nghiệm 4 đáp án (A/B/C/D) lên phiếu; Đúng / Sai từng ý và trả lời ngắn bạn tự thêm bên phiếu</p>
+                            <p class="text-sm font-semibold text-slate-800">Nhấn để chọn file PDF đề thi hoặc chọn thêm các ảnh trang đề (nối tiếp vào cuối)</p>
+                            <p class="text-xs text-slate-500 mt-1">Ảnh tải trước là Trang 1, ảnh tải sau nối tiếp vào cuối (Trang 2, Trang 3...); không mất ảnh cũ khi tải thêm</p>
                             <div id="upload-progress-text" class="hidden mt-3 text-xs font-semibold text-indigo-600"></div>
                         </div>
                     </div>
@@ -551,19 +551,29 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <!-- Cột trái: Xem trước trang đề + Chữ OCR -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
                                 <span>Xem trước trang đề (<span id="preview-pages-count">0</span> trang)</span>
                             </h3>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="changeAdminPreviewPage(-1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
-                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="deleteCurrentDraftPage()" id="delete-current-page-btn" disabled title="Xóa trang đang xem" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 disabled:pointer-events-none text-rose-700 text-xs font-bold transition inline-flex items-center gap-1">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Xóa ảnh này</span>
                                 </button>
-                                <span id="admin-page-indicator" class="text-xs font-mono font-semibold text-slate-600 px-1.5">0 / 0</span>
-                                <button type="button" onclick="changeAdminPreviewPage(1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
-                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                <button type="button" onclick="clearUploadedDraftExam()" id="clear-uploaded-draft-btn" disabled title="Xóa toàn bộ đề đã tải" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-100 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-bold transition inline-flex items-center gap-1">
+                                    <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                                    <span>Xóa đề đã tải</span>
                                 </button>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="changeAdminPreviewPage(-1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
+                                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                    </button>
+                                    <span id="admin-page-indicator" class="text-xs font-mono font-semibold text-slate-600 px-1">0 / 0</span>
+                                    <button type="button" onclick="changeAdminPreviewPage(1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
+                                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -2224,6 +2234,7 @@
             updateDraftCategoryPreviewAndUi();
             initDefaultDraftQuestions(10);
             toggleScheduleInputs('draft');
+            renderAdminPreviewPage();
             attachAdminRealtimeListeners();
             checkAdminAuthOnLoad();
             scheduleBadgeTimer = setInterval(() => {
@@ -2291,38 +2302,64 @@
         }
 
         // =========================================================================
-        // TẢI FILE ĐỀ & CHỈ TỰ ĐỘNG ĐỌC CÂU TRẮC NGHIỆM 4 ĐÁP ÁN LÊN PHIẾU
+        // TẢI FILE ĐỀ (NỐI TIẾP KHÔNG MẤT ẢNH CŨ, ĐÁNH SỐ TĂNG DẦN, XÓA TỪNG ẢNH / XÓA ĐỀ)
         // =========================================================================
+        function reindexDraftPages() {
+            draftPages = draftPages.map((p, idx) => ({
+                pageNumber: idx + 1,
+                dataUrl: p.dataUrl
+            }));
+            if (draftPages.length === 0) {
+                draftPreviewPageIdx = 0;
+            } else if (draftPreviewPageIdx >= draftPages.length) {
+                draftPreviewPageIdx = draftPages.length - 1;
+            } else if (draftPreviewPageIdx < 0) {
+                draftPreviewPageIdx = 0;
+            }
+        }
+
         async function handleExamFileUpload(event) {
             const files = Array.from(event.target.files || []);
-            if (files.length === 0) return;
+            if (files.length === 0) {
+                event.target.value = '';
+                return;
+            }
 
             const progressEl = document.getElementById('upload-progress-text');
             progressEl.classList.remove('hidden');
             progressEl.textContent = 'Đang xử lý giữ nguyên hình ảnh và công thức của đề...';
 
             try {
-                const newPages = [];
+                const appendedPages = [];
                 for (const file of files) {
                     if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
                         const pdfPages = await convertPdfToHighResImages(file, (cur, total) => {
                             progressEl.textContent = `Đang render trang ${cur}/${total} từ file PDF...`;
                         });
-                        newPages.push(...pdfPages);
+                        appendedPages.push(...pdfPages);
                     } else if (file.type.startsWith('image/')) {
                         const dataUrl = await readFileAsDataUrl(file);
-                        newPages.push({ pageNumber: newPages.length + 1, dataUrl });
+                        appendedPages.push({ pageNumber: 0, dataUrl });
                     }
                 }
 
-                if (newPages.length === 0) {
+                if (appendedPages.length === 0) {
                     showToast('Không có trang đề hợp lệ nào được tải lên!', 'error');
-                    progressEl.classList.add('hidden');
                     return;
                 }
 
-                draftPages = newPages.map((p, idx) => ({ pageNumber: idx + 1, dataUrl: p.dataUrl }));
-                draftPreviewPageIdx = 0;
+                const wasEmpty = draftPages.length === 0;
+                const firstNewIndex = draftPages.length;
+                for (const item of appendedPages) {
+                    draftPages.push({ pageNumber: draftPages.length + 1, dataUrl: item.dataUrl });
+                }
+                reindexDraftPages();
+
+                if (wasEmpty) {
+                    draftPreviewPageIdx = 0;
+                } else {
+                    draftPreviewPageIdx = Math.min(firstNewIndex, draftPages.length - 1);
+                }
 
                 const titleInput = document.getElementById('exam-title-input');
                 if (!titleInput.value.trim()) {
@@ -2330,7 +2367,7 @@
                 }
 
                 renderAdminPreviewPage();
-                showToast(`Đã tải xong ${draftPages.length} trang đề. Đang lọc câu trắc nghiệm 4 đáp án...`, 'info');
+                showToast(`Đã nối thêm ${appendedPages.length} trang (tổng ${draftPages.length} trang). Đang lọc câu 4 đáp án...`, 'info');
                 await scanAllDraftPagesAndBuildMcqSheet(true);
             } catch (err) {
                 console.error(err);
@@ -2339,6 +2376,37 @@
                 progressEl.classList.add('hidden');
                 event.target.value = '';
             }
+        }
+
+        function deleteCurrentDraftPage() {
+            if (draftPages.length === 0) return;
+            const removedPageNum = draftPreviewPageIdx + 1;
+            draftPages.splice(draftPreviewPageIdx, 1);
+            reindexDraftPages();
+            renderAdminPreviewPage();
+            showToast(
+                draftPages.length > 0
+                    ? `Đã xóa Trang ${removedPageNum} và tự đánh lại số trang (1..${draftPages.length}).`
+                    : `Đã xóa trang cuối cùng của đề đã tải.`,
+                'info'
+            );
+        }
+
+        function clearUploadedDraftExam() {
+            if (draftPages.length === 0 && !draftOcrText) return;
+            showCustomConfirm('Xóa toàn bộ đề đã tải', 'Bạn có chắc chắn muốn xóa toàn bộ các trang đề đã tải và dữ liệu chữ quét tạm hiện tại?', () => {
+                draftPages = [];
+                draftPreviewPageIdx = 0;
+                draftOcrText = '';
+                const ta = document.getElementById('ocr-extracted-text');
+                if (ta) ta.value = '';
+                const prog = document.getElementById('upload-progress-text');
+                if (prog) prog.classList.add('hidden');
+                const fileInput = document.getElementById('exam-file-input');
+                if (fileInput) fileInput.value = '';
+                renderAdminPreviewPage();
+                showToast('Đã xóa sạch toàn bộ trang đề và dữ liệu quét tạm.', 'info');
+            });
         }
 
         function readFileAsDataUrl(file) {
@@ -2514,14 +2582,21 @@
             const box = document.getElementById('admin-preview-box');
             const countEl = document.getElementById('preview-pages-count');
             const indicatorEl = document.getElementById('admin-page-indicator');
+            const delPageBtn = document.getElementById('delete-current-page-btn');
+            const clearAllBtn = document.getElementById('clear-uploaded-draft-btn');
 
             countEl.textContent = draftPages.length;
-            if (draftPages.length === 0) {
+            const hasPages = draftPages.length > 0;
+            if (delPageBtn) delPageBtn.disabled = !hasPages;
+            if (clearAllBtn) clearAllBtn.disabled = !hasPages && !draftOcrText;
+
+            if (!hasPages) {
                 indicatorEl.textContent = '0 / 0';
                 box.innerHTML = `<p class="text-xs text-slate-400 text-center px-6">Chưa có trang đề nào. Hãy tải file PDF hoặc ảnh ở phía trên để xem trước.</p>`;
                 return;
             }
 
+            reindexDraftPages();
             const page = draftPages[draftPreviewPageIdx];
             indicatorEl.textContent = `${draftPreviewPageIdx + 1} / ${draftPages.length}`;
             box.innerHTML = `<img src="${page.dataUrl}" alt="Trang ${page.pageNumber}" class="max-w-full h-auto rounded-lg shadow-sm border border-slate-200">`;
@@ -2799,6 +2874,7 @@
                 return;
             }
 
+            reindexDraftPages();
             const examId = 'exam_' + Date.now();
             const examObj = {
                 id: examId,
