@@ -413,7 +413,7 @@
                         </div>
 
                         <!-- Mục lớn nổi bật bên cạnh phân loại lớp/môn -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <button type="button" id="cat-track-btn-thptqg" onclick="selectSpecialExamTrack('Ôn thi THPT Quốc Gia')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[11px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn</div>
@@ -428,6 +428,22 @@
                                     <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi vào 10</div>
                                 </div>
                                 <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">THCS / 9</span>
+                            </button>
+
+                            <button type="button" id="cat-track-btn-hsa" onclick="selectSpecialExamTrack('Ôn thi ĐGNL - HSA')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] font-extrabold uppercase text-indigo-700">Mục ôn thi chuyên biệt</div>
+                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGNL - HSA</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-bold">HSA</span>
+                            </button>
+
+                            <button type="button" id="cat-track-btn-tsa" onclick="selectSpecialExamTrack('Ôn thi ĐGTD – TSA')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] font-extrabold uppercase text-purple-700">Mục ôn thi chuyên biệt</div>
+                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGTD – TSA</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-[11px] font-bold">TSA</span>
                             </button>
                         </div>
 
@@ -450,6 +466,8 @@
                                     <optgroup label="Mục ôn thi chuyên biệt">
                                         <option value="Ôn thi vào 10" data-level="Ôn thi vào 10">Ôn thi vào 10</option>
                                         <option value="Ôn thi THPT Quốc Gia" data-level="Ôn thi THPT Quốc Gia">Ôn thi THPT Quốc Gia</option>
+                                        <option value="Ôn thi ĐGNL - HSA" data-level="Ôn thi ĐGNL - HSA">Ôn thi ĐGNL - HSA</option>
+                                        <option value="Ôn thi ĐGTD – TSA" data-level="Ôn thi ĐGTD – TSA">Ôn thi ĐGTD – TSA</option>
                                     </optgroup>
                                 </select>
                             </div>
@@ -459,7 +477,7 @@
                                 <select id="draft-subject-select" onchange="handleDraftCategoryHierarchyChange('subject')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
                             </div>
 
-                            <div>
+                            <div id="draft-exam-mode-wrap">
                                 <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">3. Chọn Đề thi hoặc Luyện tập</label>
                                 <select id="draft-exam-mode-select" onchange="handleDraftCategoryHierarchyChange('mode')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
                                     <option value="Đề thi">Đề thi</option>
@@ -475,6 +493,27 @@
                                     <option value="Vận dụng">Vận dụng</option>
                                     <option value="Vận dụng cao">Vận dụng cao</option>
                                     <option value="Tổng hợp">Tổng hợp</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Lựa chọn phụ cho HSA (Tiếng Anh / Khoa học -> Vật lý, Hóa học, Sinh học, Lịch sử, Địa lý) -->
+                        <div id="draft-hsa-subchoice-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div id="draft-hsa-elective-group-box">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Lựa chọn phần tự chọn (HSA)</label>
+                                <select id="draft-hsa-elective-group-select" onchange="handleDraftCategoryHierarchyChange('hsa-elective')" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 focus:outline-none focus:border-indigo-500">
+                                    <option value="Tiếng Anh">1. Tiếng Anh</option>
+                                    <option value="Khoa học">2. Khoa học</option>
+                                </select>
+                            </div>
+                            <div id="draft-hsa-science-subject-box" class="hidden">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Chọn môn Khoa học (HSA)</label>
+                                <select id="draft-hsa-science-subject-select" onchange="handleDraftCategoryHierarchyChange('hsa-science')" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 focus:outline-none focus:border-indigo-500">
+                                    <option value="Vật lý">1. Vật lý</option>
+                                    <option value="Hóa học">2. Hóa học</option>
+                                    <option value="Sinh học">3. Sinh học</option>
+                                    <option value="Lịch sử">4. Lịch sử</option>
+                                    <option value="Địa lý">5. Địa lý</option>
                                 </select>
                             </div>
                         </div>
@@ -661,37 +700,53 @@
                         </div>
 
                         <!-- Thẻ chọn nhanh các Cấp & Mục ôn thi lớn -->
-                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                            <button type="button" id="vid-level-btn-thcs" onclick="selectVideoLevelGroup('THCS')" class="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/70 text-left transition flex items-center justify-between gap-2 shadow-xs">
+                        <div class="grid grid-cols-2 lg:grid-cols-6 gap-2.5">
+                            <button type="button" id="vid-level-btn-thcs" onclick="selectVideoLevelGroup('THCS')" class="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/80 text-left transition flex items-center justify-between gap-2 shadow-xs">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-indigo-700">Cấp học</div>
-                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">THCS (Lớp 6 - 9)</div>
+                                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">THCS (Lớp 6 - 9)</div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-bold">6 - 9</span>
+                                <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">6 - 9</span>
                             </button>
 
                             <button type="button" id="vid-level-btn-thpt" onclick="selectVideoLevelGroup('THPT')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-indigo-700">Cấp học</div>
-                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">THPT (Lớp 10 - 12)</div>
+                                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">THPT (Lớp 10 - 12)</div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-bold">10 - 12</span>
+                                <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">10 - 12</span>
                             </button>
 
                             <button type="button" id="vid-track-btn-vao10" onclick="selectSpecialVideoTrack('Ôn thi vào 10')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn</div>
-                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi vào 10</div>
+                                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi vào 10</div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">THCS / 9</span>
+                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">THCS / 9</span>
                             </button>
 
                             <button type="button" id="vid-track-btn-thptqg" onclick="selectSpecialVideoTrack('Ôn thi THPT Quốc Gia')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn</div>
-                                    <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi THPT Quốc Gia</div>
+                                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi THPT QG</div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold">THPT / 12</span>
+                                <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">THPT / 12</span>
+                            </button>
+
+                            <button type="button" id="vid-track-btn-hsa" onclick="selectSpecialVideoTrack('Ôn thi ĐGNL - HSA')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase text-indigo-700">Chuyên biệt</div>
+                                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGNL - HSA</div>
+                                </div>
+                                <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">HSA</span>
+                            </button>
+
+                            <button type="button" id="vid-track-btn-tsa" onclick="selectSpecialVideoTrack('Ôn thi ĐGTD – TSA')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase text-purple-700">Chuyên biệt</div>
+                                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGTD – TSA</div>
+                                </div>
+                                <span class="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-bold">TSA</span>
                             </button>
                         </div>
 
@@ -714,6 +769,8 @@
                                     <optgroup label="Mục ôn thi chuyên biệt">
                                         <option value="Ôn thi vào 10" data-level="Ôn thi vào 10">Ôn thi vào 10</option>
                                         <option value="Ôn thi THPT Quốc Gia" data-level="Ôn thi THPT Quốc Gia">Ôn thi THPT Quốc Gia</option>
+                                        <option value="Ôn thi ĐGNL - HSA" data-level="Ôn thi ĐGNL - HSA">Ôn thi ĐGNL - HSA</option>
+                                        <option value="Ôn thi ĐGTD – TSA" data-level="Ôn thi ĐGTD – TSA">Ôn thi ĐGTD – TSA</option>
                                     </optgroup>
                                 </select>
                             </div>
@@ -723,7 +780,7 @@
                                 <select id="video-subject-select" onchange="handleVideoCategoryHierarchyChange('subject')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
                             </div>
 
-                            <div>
+                            <div id="video-exam-mode-wrap">
                                 <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">3. Chọn Đề thi hoặc Luyện tập</label>
                                 <select id="video-exam-mode-select" onchange="handleVideoCategoryHierarchyChange('mode')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
                                     <option value="Đề thi">Đề thi</option>
@@ -739,6 +796,27 @@
                                     <option value="Vận dụng">Vận dụng</option>
                                     <option value="Vận dụng cao">Vận dụng cao</option>
                                     <option value="Tổng hợp">Tổng hợp</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Lựa chọn phụ cho HSA (Tiếng Anh / Khoa học -> Vật lý, Hóa học, Sinh học, Lịch sử, Địa lý) -->
+                        <div id="video-hsa-subchoice-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div id="video-hsa-elective-group-box">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Lựa chọn phần tự chọn (HSA)</label>
+                                <select id="video-hsa-elective-group-select" onchange="handleVideoCategoryHierarchyChange('hsa-elective')" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 focus:outline-none focus:border-indigo-500">
+                                    <option value="Tiếng Anh">1. Tiếng Anh</option>
+                                    <option value="Khoa học">2. Khoa học</option>
+                                </select>
+                            </div>
+                            <div id="video-hsa-science-subject-box" class="hidden">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Chọn môn Khoa học (HSA)</label>
+                                <select id="video-hsa-science-subject-select" onchange="handleVideoCategoryHierarchyChange('hsa-science')" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 focus:outline-none focus:border-indigo-500">
+                                    <option value="Vật lý">1. Vật lý</option>
+                                    <option value="Hóa học">2. Hóa học</option>
+                                    <option value="Sinh học">3. Sinh học</option>
+                                    <option value="Lịch sử">4. Lịch sử</option>
+                                    <option value="Địa lý">5. Địa lý</option>
                                 </select>
                             </div>
                         </div>
@@ -817,6 +895,8 @@
                                 <option value="THPT">THPT (Lớp 10 - 12)</option>
                                 <option value="Ôn thi vào 10">Ôn thi vào 10</option>
                                 <option value="Ôn thi THPT Quốc Gia">Ôn thi THPT Quốc Gia</option>
+                                <option value="Ôn thi ĐGNL - HSA">Ôn thi ĐGNL - HSA</option>
+                                <option value="Ôn thi ĐGTD – TSA">Ôn thi ĐGTD – TSA</option>
                             </select>
                         </div>
                         <div>
@@ -1086,26 +1166,58 @@
         let editingExamQuestions = [];
 
         // =========================================================================
-        // PHÂN LOẠI ĐỀ THI & VIDEO (THCS 6-9, THPT 10-12, ÔN THI THPT QG, ÔN THI VÀO 10)
+        // PHÂN LOẠI ĐỀ THI & VIDEO (THCS 6-9, THPT 10-12, ÔN THI THPT QG, ÔN THI VÀO 10, HSA, TSA)
         // =========================================================================
-        const SUBJECTS_BY_GRADE_GROUP = {
-            THCS: ['Ngữ văn', 'Toán', 'Ngoại ngữ', 'Lịch sử', 'Địa lí', 'Tin học'],
-            THPT: ['Ngữ văn', 'Toán', 'Tiếng Anh', 'Lịch sử', 'Địa lí'],
-            'Ôn thi vào 10': ['Ngữ văn', 'Toán', 'Ngoại ngữ', 'Tiếng Anh', 'Lịch sử', 'Địa lí', 'Tin học'],
-            'Ôn thi THPT Quốc Gia': ['Ngữ văn', 'Toán', 'Tiếng Anh', 'Lịch sử', 'Địa lí']
-        };
+        const HSA_SUBJECTS = [
+            'Tư duy định lượng (Toán học & Xử lý số liệu)',
+            'Tư duy định tính (Văn học – Ngôn ngữ)',
+            'Khoa học hoặc Tiếng Anh (Tự chọn)'
+        ];
+
+        const TSA_SUBJECTS = [
+            'Tư duy Toán học',
+            'Tư duy Đọc hiểu',
+            'Tư duy Khoa học'
+        ];
+
+        function getSubjectsForGradeAndLevel(gradeVal) {
+            if (gradeVal === 'Ôn thi ĐGNL - HSA') return HSA_SUBJECTS;
+            if (gradeVal === 'Ôn thi ĐGTD – TSA') return TSA_SUBJECTS;
+
+            if (gradeVal === 'Lớp 6' || gradeVal === 'Lớp 7') {
+                return ['Toán', 'Lí', 'Tiếng Anh', 'Ngữ văn', 'Ngoại ngữ', 'Lịch sử', 'Địa lí', 'Tin học'];
+            }
+            if (gradeVal === 'Lớp 8' || gradeVal === 'Lớp 9') {
+                return ['Toán', 'Lí', 'Hóa', 'Tiếng Anh', 'Ngữ văn', 'Ngoại ngữ', 'Lịch sử', 'Địa lí', 'Tin học'];
+            }
+            if (gradeVal === 'Ôn thi vào 10') {
+                return ['Toán', 'Tiếng Anh', 'Ngữ văn', 'Ngoại ngữ', 'Lịch sử', 'Địa lí', 'Tin học'];
+            }
+            if (['Lớp 10', 'Lớp 11', 'Lớp 12'].includes(gradeVal)) {
+                return ['Toán', 'Lí', 'Hóa', 'Tiếng Anh', 'Lịch sử và địa lí', 'Địa lí', 'Ngữ văn'];
+            }
+            if (gradeVal === 'Ôn thi THPT Quốc Gia') {
+                return ['Toán', 'Lí', 'Hóa', 'Tiếng Anh', 'Lịch sử và địa lí', 'Địa lí', 'Ngữ văn'];
+            }
+            return ['Toán', 'Lí', 'Tiếng Anh'];
+        }
+
+        function isSpecializedExamTrack(gradeVal) {
+            return gradeVal === 'Ôn thi ĐGNL - HSA' || gradeVal === 'Ôn thi ĐGTD – TSA';
+        }
 
         function getGradeLevelGroup(gradeVal) {
             if (['Lớp 6', 'Lớp 7', 'Lớp 8', 'Lớp 9'].includes(gradeVal)) return 'THCS';
             if (['Lớp 10', 'Lớp 11', 'Lớp 12'].includes(gradeVal)) return 'THPT';
             if (gradeVal === 'Ôn thi vào 10') return 'Ôn thi vào 10';
             if (gradeVal === 'Ôn thi THPT Quốc Gia') return 'Ôn thi THPT Quốc Gia';
+            if (gradeVal === 'Ôn thi ĐGNL - HSA') return 'Ôn thi ĐGNL - HSA';
+            if (gradeVal === 'Ôn thi ĐGTD – TSA') return 'Ôn thi ĐGTD – TSA';
             return 'THCS';
         }
 
         function populateDraftSubjectsForGrade(gradeVal, preferredSubject = '') {
-            const groupKey = getGradeLevelGroup(gradeVal);
-            const subjects = SUBJECTS_BY_GRADE_GROUP[groupKey] || SUBJECTS_BY_GRADE_GROUP.THCS;
+            const subjects = getSubjectsForGradeAndLevel(gradeVal);
             const subjSelect = document.getElementById('draft-subject-select');
             if (!subjSelect) return;
 
@@ -1122,22 +1234,42 @@
             const subjSelect = document.getElementById('draft-subject-select');
             const modeSelect = document.getElementById('draft-exam-mode-select');
             const diffSelect = document.getElementById('draft-difficulty-select');
+            const modeWrap = document.getElementById('draft-exam-mode-wrap');
             const diffWrap = document.getElementById('draft-difficulty-wrap');
+            const hsaWrap = document.getElementById('draft-hsa-subchoice-wrap');
+            const hsaElectiveGroupSelect = document.getElementById('draft-hsa-elective-group-select');
+            const hsaScienceBox = document.getElementById('draft-hsa-science-subject-box');
+            const hsaScienceSelect = document.getElementById('draft-hsa-science-subject-select');
             const previewEl = document.getElementById('draft-category-preview');
             const btnThptQg = document.getElementById('cat-track-btn-thptqg');
             const btnVao10 = document.getElementById('cat-track-btn-vao10');
+            const btnHsa = document.getElementById('cat-track-btn-hsa');
+            const btnTsa = document.getElementById('cat-track-btn-tsa');
 
             const grade = gradeSelect?.value || 'Lớp 6';
             const levelGroup = getGradeLevelGroup(grade);
-            const subject = subjSelect?.value || 'Toán';
-            const examMode = modeSelect?.value || 'Đề thi';
-            const difficulty = diffSelect?.value || 'Nhận biết';
-
-            const showDifficulty = (examMode === 'Đề thi');
-            if (diffWrap) diffWrap.classList.toggle('hidden', !showDifficulty);
-
+            const isSpecialized = isSpecializedExamTrack(grade);
+            const isHsa = grade === 'Ôn thi ĐGNL - HSA';
+            const isTsa = grade === 'Ôn thi ĐGTD – TSA';
             const isThptQg = grade === 'Ôn thi THPT Quốc Gia';
             const isVao10 = grade === 'Ôn thi vào 10';
+
+            const subject = subjSelect?.value || '';
+            const examMode = isSpecialized ? '' : (modeSelect?.value || 'Đề thi');
+            const difficulty = (!isSpecialized && examMode === 'Đề thi')
+                ? (diffSelect?.value || 'Nhận biết')
+                : '';
+
+            if (modeWrap) modeWrap.classList.toggle('hidden', isSpecialized);
+            if (diffWrap) diffWrap.classList.toggle('hidden', isSpecialized || examMode !== 'Đề thi');
+
+            const isHsaElective = isHsa && subject === 'Khoa học hoặc Tiếng Anh (Tự chọn)';
+            const hsaElectiveGroup = hsaElectiveGroupSelect?.value || 'Tiếng Anh';
+            const isHsaScience = isHsaElective && hsaElectiveGroup === 'Khoa học';
+            const hsaScienceSubj = hsaScienceSelect?.value || 'Vật lý';
+
+            if (hsaWrap) hsaWrap.classList.toggle('hidden', !isHsaElective);
+            if (hsaScienceBox) hsaScienceBox.classList.toggle('hidden', !isHsaScience);
 
             if (btnThptQg) {
                 btnThptQg.className = isThptQg
@@ -1149,11 +1281,26 @@
                     ? 'p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
                     : 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2';
             }
+            if (btnHsa) {
+                btnHsa.className = isHsa
+                    ? 'p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2';
+            }
+            if (btnTsa) {
+                btnTsa.className = isTsa
+                    ? 'p-3.5 rounded-xl border-2 border-purple-500 bg-purple-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2';
+            }
 
             if (previewEl) {
                 const levelPart = (grade === levelGroup) ? grade : `${levelGroup} • ${grade}`;
-                const diffPart = showDifficulty ? ` • ${difficulty}` : '';
-                previewEl.textContent = `${levelPart} • ${subject} • ${examMode}${diffPart}`;
+                let subjPart = subject ? ` • ${subject}` : '';
+                if (isHsaElective) {
+                    subjPart += isHsaScience ? ` • Khoa học • ${hsaScienceSubj}` : ` • Tiếng Anh`;
+                }
+                const modePart = examMode ? ` • ${examMode}` : '';
+                const diffPart = difficulty ? ` • ${difficulty}` : '';
+                previewEl.textContent = `${levelPart}${subjPart}${modePart}${diffPart}`;
             }
         }
 
@@ -1180,9 +1327,25 @@
         function getDraftCategoryPayload() {
             const grade = document.getElementById('draft-grade-select')?.value || 'Lớp 6';
             const levelGroup = getGradeLevelGroup(grade);
-            const subject = document.getElementById('draft-subject-select')?.value || 'Toán';
-            const examMode = document.getElementById('draft-exam-mode-select')?.value || 'Đề thi';
-            const difficulty = examMode === 'Đề thi'
+            const isSpecialized = isSpecializedExamTrack(grade);
+            const isHsa = grade === 'Ôn thi ĐGNL - HSA';
+
+            let subject = document.getElementById('draft-subject-select')?.value || 'Toán';
+            let hsaElectiveGroup = '';
+            let hsaScienceSubject = '';
+
+            if (isHsa && subject === 'Khoa học hoặc Tiếng Anh (Tự chọn)') {
+                hsaElectiveGroup = document.getElementById('draft-hsa-elective-group-select')?.value || 'Tiếng Anh';
+                if (hsaElectiveGroup === 'Khoa học') {
+                    hsaScienceSubject = document.getElementById('draft-hsa-science-subject-select')?.value || 'Vật lý';
+                    subject = `Khoa học (${hsaScienceSubject})`;
+                } else {
+                    subject = 'Tiếng Anh';
+                }
+            }
+
+            const examMode = isSpecialized ? '' : (document.getElementById('draft-exam-mode-select')?.value || 'Đề thi');
+            const difficulty = (!isSpecialized && examMode === 'Đề thi')
                 ? (document.getElementById('draft-difficulty-select')?.value || 'Nhận biết')
                 : '';
 
@@ -1191,7 +1354,9 @@
                 grade,
                 subject,
                 examMode,
-                difficulty
+                difficulty,
+                hsaElectiveGroup,
+                hsaScienceSubject
             };
         }
 
@@ -1215,8 +1380,7 @@
         // LOGIC VIDEO DẠY HỌC (CHIA CẤP NHƯ ĐỀ THI + KHO VIDEO RIÊNG)
         // =========================================================================
         function populateVideoSubjectsForGrade(gradeVal, preferredSubject = '') {
-            const groupKey = getGradeLevelGroup(gradeVal);
-            const subjects = SUBJECTS_BY_GRADE_GROUP[groupKey] || SUBJECTS_BY_GRADE_GROUP.THCS;
+            const subjects = getSubjectsForGradeAndLevel(gradeVal);
             const subjSelect = document.getElementById('video-subject-select');
             if (!subjSelect) return;
 
@@ -1233,26 +1397,46 @@
             const subjSelect = document.getElementById('video-subject-select');
             const modeSelect = document.getElementById('video-exam-mode-select');
             const diffSelect = document.getElementById('video-difficulty-select');
+            const modeWrap = document.getElementById('video-exam-mode-wrap');
             const diffWrap = document.getElementById('video-difficulty-wrap');
+            const hsaWrap = document.getElementById('video-hsa-subchoice-wrap');
+            const hsaElectiveGroupSelect = document.getElementById('video-hsa-elective-group-select');
+            const hsaScienceBox = document.getElementById('video-hsa-science-subject-box');
+            const hsaScienceSelect = document.getElementById('video-hsa-science-subject-select');
             const previewEl = document.getElementById('video-category-preview');
             const btnThcs = document.getElementById('vid-level-btn-thcs');
             const btnThpt = document.getElementById('vid-level-btn-thpt');
             const btnThptQg = document.getElementById('vid-track-btn-thptqg');
             const btnVao10 = document.getElementById('vid-track-btn-vao10');
+            const btnHsa = document.getElementById('vid-track-btn-hsa');
+            const btnTsa = document.getElementById('vid-track-btn-tsa');
 
             const grade = gradeSelect?.value || 'Lớp 6';
             const levelGroup = getGradeLevelGroup(grade);
-            const subject = subjSelect?.value || 'Toán';
-            const examMode = modeSelect?.value || 'Đề thi';
-            const difficulty = diffSelect?.value || 'Nhận biết';
-
-            const showDifficulty = (examMode === 'Đề thi');
-            if (diffWrap) diffWrap.classList.toggle('hidden', !showDifficulty);
-
+            const isSpecialized = isSpecializedExamTrack(grade);
+            const isHsa = grade === 'Ôn thi ĐGNL - HSA';
+            const isTsa = grade === 'Ôn thi ĐGTD – TSA';
             const isThcs = levelGroup === 'THCS';
             const isThpt = levelGroup === 'THPT';
             const isThptQg = grade === 'Ôn thi THPT Quốc Gia';
             const isVao10 = grade === 'Ôn thi vào 10';
+
+            const subject = subjSelect?.value || '';
+            const examMode = isSpecialized ? '' : (modeSelect?.value || 'Đề thi');
+            const difficulty = (!isSpecialized && examMode === 'Đề thi')
+                ? (diffSelect?.value || 'Nhận biết')
+                : '';
+
+            if (modeWrap) modeWrap.classList.toggle('hidden', isSpecialized);
+            if (diffWrap) diffWrap.classList.toggle('hidden', isSpecialized || examMode !== 'Đề thi');
+
+            const isHsaElective = isHsa && subject === 'Khoa học hoặc Tiếng Anh (Tự chọn)';
+            const hsaElectiveGroup = hsaElectiveGroupSelect?.value || 'Tiếng Anh';
+            const isHsaScience = isHsaElective && hsaElectiveGroup === 'Khoa học';
+            const hsaScienceSubj = hsaScienceSelect?.value || 'Vật lý';
+
+            if (hsaWrap) hsaWrap.classList.toggle('hidden', !isHsaElective);
+            if (hsaScienceBox) hsaScienceBox.classList.toggle('hidden', !isHsaScience);
 
             if (btnThcs) {
                 btnThcs.className = isThcs
@@ -1274,11 +1458,26 @@
                     ? 'p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
                     : 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2';
             }
+            if (btnHsa) {
+                btnHsa.className = isHsa
+                    ? 'p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2';
+            }
+            if (btnTsa) {
+                btnTsa.className = isTsa
+                    ? 'p-3 rounded-xl border-2 border-purple-500 bg-purple-50 text-left transition flex items-center justify-between gap-2 shadow-xs'
+                    : 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2';
+            }
 
             if (previewEl) {
                 const levelPart = (grade === levelGroup) ? grade : `${levelGroup} • ${grade}`;
-                const diffPart = showDifficulty ? ` • ${difficulty}` : '';
-                previewEl.textContent = `${levelPart} • ${subject} • ${examMode}${diffPart}`;
+                let subjPart = subject ? ` • ${subject}` : '';
+                if (isHsaElective) {
+                    subjPart += isHsaScience ? ` • Khoa học • ${hsaScienceSubj}` : ` • Tiếng Anh`;
+                }
+                const modePart = examMode ? ` • ${examMode}` : '';
+                const diffPart = difficulty ? ` • ${difficulty}` : '';
+                previewEl.textContent = `${levelPart}${subjPart}${modePart}${diffPart}`;
             }
         }
 
@@ -1314,9 +1513,25 @@
         function getVideoCategoryPayload() {
             const grade = document.getElementById('video-grade-select')?.value || 'Lớp 6';
             const levelGroup = getGradeLevelGroup(grade);
-            const subject = document.getElementById('video-subject-select')?.value || 'Toán';
-            const examMode = document.getElementById('video-exam-mode-select')?.value || 'Đề thi';
-            const difficulty = examMode === 'Đề thi'
+            const isSpecialized = isSpecializedExamTrack(grade);
+            const isHsa = grade === 'Ôn thi ĐGNL - HSA';
+
+            let subject = document.getElementById('video-subject-select')?.value || 'Toán';
+            let hsaElectiveGroup = '';
+            let hsaScienceSubject = '';
+
+            if (isHsa && subject === 'Khoa học hoặc Tiếng Anh (Tự chọn)') {
+                hsaElectiveGroup = document.getElementById('video-hsa-elective-group-select')?.value || 'Tiếng Anh';
+                if (hsaElectiveGroup === 'Khoa học') {
+                    hsaScienceSubject = document.getElementById('video-hsa-science-subject-select')?.value || 'Vật lý';
+                    subject = `Khoa học (${hsaScienceSubject})`;
+                } else {
+                    subject = 'Tiếng Anh';
+                }
+            }
+
+            const examMode = isSpecialized ? '' : (document.getElementById('video-exam-mode-select')?.value || 'Đề thi');
+            const difficulty = (!isSpecialized && examMode === 'Đề thi')
                 ? (document.getElementById('video-difficulty-select')?.value || 'Nhận biết')
                 : '';
 
@@ -1325,7 +1540,9 @@
                 grade,
                 subject,
                 examMode,
-                difficulty
+                difficulty,
+                hsaElectiveGroup,
+                hsaScienceSubject
             };
         }
 
