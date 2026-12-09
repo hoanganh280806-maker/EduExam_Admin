@@ -1166,6 +1166,89 @@
         let editingExamQuestions = [];
 
         // =========================================================================
+        // QUẢN LÝ SỐ CÂU: GỢI Ý SỐ NHỎ NHẤT CÒN THIẾU, TỰ SẮP XẾP & CHỐNG TRÙNG
+        // =========================================================================
+        function getSmallestMissingQuestionNumber(questionsList, excludeIndex = -1) {
+            const used = new Set();
+            (Array.isArray(questionsList) ? questionsList : []).forEach((q, idx) => {
+                if (idx === excludeIndex) return;
+                const n = parseInt(q?.number, 10);
+                if (!isNaN(n) && n >= 1) used.add(n);
+            });
+            let candidate = 1;
+            while (used.has(candidate)) {
+                candidate++;
+            }
+            return candidate;
+        }
+
+        function sortQuestionsByNumberAsc(questionsList) {
+            if (!Array.isArray(questionsList)) return [];
+            return questionsList
+                .map((q, origIdx) => ({ q, origIdx }))
+                .sort((a, b) => {
+                    const numA = parseInt(a.q?.number, 10) || 999999;
+                    const numB = parseInt(b.q?.number, 10) || 999999;
+                    if (numA !== numB) return numA - numB;
+                    return a.origIdx - b.origIdx;
+                })
+                .map(item => item.q);
+        }
+
+        function setQuestionNumberWithCollisionPush(questionsList, idx, rawNewNumber, onAfterUpdate) {
+            if (!Array.isArray(questionsList) || !questionsList[idx]) return;
+            let desired = parseInt(rawNewNumber, 10);
+            if (isNaN(desired) || desired < 1) {
+                desired = getSmallestMissingQuestionNumber(questionsList, idx);
+            }
+
+            const movedItem = questionsList[idx];
+            const others = questionsList.filter((_, i) => i !== idx);
+
+            const occupied = new Set(
+                others.map(q => parseInt(q?.number, 10)).filter(n => !isNaN(n) && n >= 1)
+            );
+
+            let collided = false;
+            let finalNum = desired;
+            if (occupied.has(finalNum)) {
+                collided = true;
+                // Đẩy câu bị trùng sang số trống tiếp theo (ưu tiên +1 hoặc số trống gần nhất >= desired)
+                let nextSlot = desired + 1;
+                while (occupied.has(nextSlot)) {
+                    nextSlot++;
+                }
+                finalNum = nextSlot;
+            }
+
+            movedItem.number = finalNum;
+            const sorted = sortQuestionsByNumberAsc([movedItem, ...others]);
+            questionsList.length = 0;
+            questionsList.push(...sorted);
+
+            if (collided) {
+                showToast(`Số câu ${desired} đã có trên phiếu — tự chuyển thành Câu ${finalNum} và xếp lại thứ tự để tránh nhầm lẫn khi chấm.`, 'warning');
+            }
+
+            if (typeof onAfterUpdate === 'function') {
+                onAfterUpdate();
+            }
+        }
+
+        function updateDraftQuestionNumber(idx, val) {
+            setQuestionNumberWithCollisionPush(draftQuestions, idx, val, () => {
+                updatePointsHint();
+                renderAdminAnswerKeyList();
+            });
+        }
+
+        function updateEditingQuestionNumber(idx, val) {
+            setQuestionNumberWithCollisionPush(editingExamQuestions, idx, val, () => {
+                renderEditingExamQuestionsList();
+            });
+        }
+
+        // =========================================================================
         // PHÂN LOẠI ĐỀ THI & VIDEO (THCS 6-9, THPT 10-12, ÔN THI THPT QG, ÔN THI VÀO 10, HSA, TSA)
         // =========================================================================
         const HSA_SUBJECTS = [
@@ -2002,9 +2085,11 @@
             editingPublishedExamId = examId;
             editingExamTitle = ex.title || '';
             editingExamDuration = parseInt(ex.durationMinutes, 10) || 45;
-            editingExamQuestions = Array.isArray(ex.questions)
-                ? ex.questions.map((q, idx) => normalizeQuestionItem(q, idx + 1))
-                : [];
+            editingExamQuestions = sortQuestionsByNumberAsc(
+                Array.isArray(ex.questions)
+                    ? ex.questions.map((q, idx) => normalizeQuestionItem(q, idx + 1))
+                    : []
+            );
 
             document.getElementById('edit-exam-title-input').value = editingExamTitle;
             document.getElementById('edit-exam-duration-input').value = editingExamDuration;
@@ -2028,9 +2113,7 @@
         }
 
         function addEditingQuestion(type = 'mcq') {
-            const nextNum = editingExamQuestions.length > 0
-                ? Math.max(...editingExamQuestions.map(q => Number(q.number) || 0)) + 1
-                : 1;
+            const nextNum = getSmallestMissingQuestionNumber(editingExamQuestions);
             if (type === 'tf') {
                 editingExamQuestions.push({
                     number: nextNum,
@@ -2056,6 +2139,7 @@
                     defaultNote: ''
                 });
             }
+            editingExamQuestions = sortQuestionsByNumberAsc(editingExamQuestions);
             renderEditingExamQuestionsList();
         }
 
@@ -2144,15 +2228,24 @@
             const container = document.getElementById('edit-exam-questions-list');
             if (!container) return;
 
+            editingExamQuestions = sortQuestionsByNumberAsc(editingExamQuestions);
+
             container.innerHTML = editingExamQuestions.map((rawQ, idx) => {
                 const q = normalizeQuestionItem(rawQ, idx + 1);
                 editingExamQuestions[idx] = q;
+
+                const numInputHtml = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-sm text-slate-900">Câu</span>
+                        <input type="number" min="1" max="999" value="${q.number}" onchange="updateEditingQuestionNumber(${idx}, this.value)" title="Số câu (tự xếp tăng dần & tự đẩy nếu trùng)" class="w-16 bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-2 py-1 text-xs font-extrabold text-indigo-700 text-center">
+                    </div>
+                `;
 
                 if (q.type === 'mcq') {
                     return `
                         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                ${numInputHtml}
                                 <select onchange="setEditingQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
                                     <option value="mcq" selected>4 Đáp án (A/B/C/D)</option>
                                     <option value="tf">Đúng / Sai từng ý</option>
@@ -2173,7 +2266,7 @@
                     return `
                         <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                ${numInputHtml}
                                 <select onchange="setEditingQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
                                     <option value="mcq">4 Đáp án (A/B/C/D)</option>
                                     <option value="tf">Đúng / Sai từng ý</option>
@@ -2192,7 +2285,7 @@
                     <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/35 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                ${numInputHtml}
                                 <select onchange="setEditingQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
                                     <option value="mcq">4 Đáp án (A/B/C/D)</option>
                                     <option value="tf" selected>Đúng / Sai từng ý</option>
@@ -2379,7 +2472,7 @@
                 }
             });
 
-            editingExamQuestions.sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
+            editingExamQuestions = sortQuestionsByNumberAsc(editingExamQuestions);
             renderEditingExamQuestionsList();
 
             const statusEl = document.getElementById('word-answer-status');
@@ -2405,7 +2498,7 @@
                 await rtdb.ref(`exams/${editingPublishedExamId}`).update({
                     title,
                     durationMinutes: duration,
-                    questions: editingExamQuestions
+                    questions: sortQuestionsByNumberAsc(editingExamQuestions)
                 });
                 closeEditPublishedExamModal();
                 showToast('Đã lưu cập nhật đề thi & đáp án thật thành công!', 'success');
@@ -3276,7 +3369,7 @@
                 }
             }
 
-            draftQuestions = [...parsedMcq, ...manualNonMcq].sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
+            draftQuestions = sortQuestionsByNumberAsc([...parsedMcq, ...manualNonMcq]);
             const qCountInput = document.getElementById('exam-qcount-input');
             if (qCountInput) qCountInput.value = parsedMcq.length;
             updatePointsHint();
@@ -3363,7 +3456,7 @@
                     defaultNote: ''
                 });
             }
-            draftQuestions = [...nextMcq, ...nonMcq].sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
+            draftQuestions = sortQuestionsByNumberAsc([...nextMcq, ...nonMcq]);
             updatePointsHint();
             renderAdminAnswerKeyList();
         }
@@ -3379,9 +3472,7 @@
         }
 
         function addDraftQuestion(type = 'mcq') {
-            const nextNum = draftQuestions.length > 0
-                ? Math.max(...draftQuestions.map(q => Number(q.number) || 0)) + 1
-                : 1;
+            const nextNum = getSmallestMissingQuestionNumber(draftQuestions);
             if (type === 'tf') {
                 draftQuestions.push({
                     number: nextNum,
@@ -3407,6 +3498,7 @@
                     defaultNote: ''
                 });
             }
+            draftQuestions = sortQuestionsByNumberAsc(draftQuestions);
             updatePointsHint();
             renderAdminAnswerKeyList();
         }
@@ -3473,15 +3565,24 @@
 
         function renderAdminAnswerKeyList() {
             const container = document.getElementById('admin-answer-key-list');
+            draftQuestions = sortQuestionsByNumberAsc(draftQuestions);
+
             container.innerHTML = draftQuestions.map((rawQ, idx) => {
                 const q = normalizeQuestionItem(rawQ, idx + 1);
                 draftQuestions[idx] = q;
+
+                const numInputHtml = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-sm text-slate-900">Câu</span>
+                        <input type="number" min="1" max="999" value="${q.number}" onchange="updateDraftQuestionNumber(${idx}, this.value)" title="Số câu (tự xếp tăng dần & tự đẩy nếu trùng)" class="w-16 bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-2 py-1 text-xs font-extrabold text-indigo-700 text-center">
+                    </div>
+                `;
 
                 if (q.type === 'mcq') {
                     return `
                         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                ${numInputHtml}
                                 <select onchange="setDraftQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
                                     <option value="mcq" selected>4 Đáp án (A/B/C/D)</option>
                                     <option value="tf">Đúng / Sai từng ý</option>
@@ -3502,7 +3603,7 @@
                     return `
                         <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                ${numInputHtml}
                                 <select onchange="setDraftQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
                                     <option value="mcq">4 Đáp án (A/B/C/D)</option>
                                     <option value="tf">Đúng / Sai từng ý</option>
@@ -3521,7 +3622,7 @@
                     <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/35 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">Câu ${q.number}</span>
+                                ${numInputHtml}
                                 <select onchange="setDraftQuestionType(${idx}, this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium">
                                     <option value="mcq">4 Đáp án (A/B/C/D)</option>
                                     <option value="tf" selected>Đúng / Sai từng ý</option>
@@ -3615,6 +3716,7 @@
             }
 
             reindexDraftPages();
+            draftQuestions = sortQuestionsByNumberAsc(draftQuestions);
             const examId = 'exam_' + Date.now();
             const examObj = {
                 id: examId,
