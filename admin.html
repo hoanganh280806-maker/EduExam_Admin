@@ -1136,6 +1136,7 @@
         let currentAdminTab = 'upload';
         let adminHeartbeatTimer = null;
         let scheduleBadgeTimer = null;
+        let studentLiveStatusTimer = null;
         let realtimeListenersAttached = false;
         let serverTimeOffsetMs = 0;
 
@@ -1213,7 +1214,6 @@
             let finalNum = desired;
             if (occupied.has(finalNum)) {
                 collided = true;
-                // Đẩy câu bị trùng sang số trống tiếp theo (ưu tiên +1 hoặc số trống gần nhất >= desired)
                 let nextSlot = desired + 1;
                 while (occupied.has(nextSlot)) {
                     nextSlot++;
@@ -1792,6 +1792,21 @@
 
         function getEstimatedServerNow() {
             return Date.now() + serverTimeOffsetMs;
+        }
+
+        function formatDetailedDateTime(ts) {
+            const num = Number(ts);
+            if (!num || isNaN(num) || num <= 0) return '';
+            const d = new Date(num);
+            if (isNaN(d.getTime())) return '';
+            const pad = (n) => String(n).padStart(2, '0');
+            const hh = pad(d.getHours());
+            const mm = pad(d.getMinutes());
+            const ss = pad(d.getSeconds());
+            const dd = pad(d.getDate());
+            const mo = pad(d.getMonth() + 1);
+            const yyyy = d.getFullYear();
+            return `${hh}:${mm}:${ss} - ${dd}/${mo}/${yyyy}`;
         }
 
         function encodeAccountKey(username) {
@@ -2835,7 +2850,7 @@
         });
 
         // =========================================================================
-        // QUẢN LÝ & THEO DÕI HỌC SINH
+        // QUẢN LÝ & THEO DÕI TRẠNG THÁI HOẠT ĐỘNG HỌC SINH (CẬP NHẬT MỖI 1S)
         // =========================================================================
         function getAllIssuedStudents() {
             return Object.values(studentsMap || {}).filter(s => s && s.user && s.adminPrivateId);
@@ -2857,13 +2872,17 @@
             );
             const now = getEstimatedServerNow();
             const lastSeen = Number(hb?.lastSeen) || 0;
+            const formattedLastSeen = formatDetailedDateTime(lastSeen);
+            const formattedNow = formatDetailedDateTime(now);
             const isOnline = Boolean(hb && hb.status === 'online' && lastSeen > 0 && (now - lastSeen) <= STUDENT_ONLINE_WINDOW_MS);
 
             if (!isOnline) {
                 return {
                     isOnline: false, isTesting: false,
                     badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold">Ngoại tuyến</span>`,
-                    activityText: lastSeen ? `Hoạt động cuối: ${new Date(lastSeen).toLocaleTimeString('vi-VN')}` : 'Chưa từng đăng nhập'
+                    activityText: formattedLastSeen
+                        ? `Trạng thái hoạt động: Ngoại tuyến • Lần cuối: ${formattedLastSeen}`
+                        : `Trạng thái hoạt động: Ngoại tuyến • Chưa từng đăng nhập (${formattedNow})`
                 };
             }
             if (hb.currentView === 'exam-room' && hb.examTitle) {
@@ -2871,13 +2890,13 @@
                 return {
                     isOnline: true, isTesting: true,
                     badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">Đang làm bài</span>`,
-                    activityText: `Đề: ${hb.examTitle}${prog}`
+                    activityText: `Trạng thái hoạt động: Đang làm bài "${hb.examTitle}"${prog} • ${formattedLastSeen || formattedNow}`
                 };
             }
             return {
                 isOnline: true, isTesting: false,
                 badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Đang online</span>`,
-                activityText: 'Đang trực tuyến'
+                activityText: `Trạng thái hoạt động: Đang trực tuyến • ${formattedLastSeen || formattedNow}`
             };
         }
 
@@ -3071,8 +3090,10 @@
             checkAdminAuthOnLoad();
             scheduleBadgeTimer = setInterval(() => {
                 if (currentAdminTab === 'manage' && cachedExams.length > 0) renderManagedExamsGrid();
-                if (currentAdminTab === 'students') renderManagedStudentsList();
             }, 5000);
+            studentLiveStatusTimer = setInterval(() => {
+                if (currentAdminSession?.user && currentAdminTab === 'students') renderManagedStudentsList();
+            }, 1000);
         });
 
         function showToast(message, type = 'info') {
