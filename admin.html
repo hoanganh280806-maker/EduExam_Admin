@@ -1,3 +1,8 @@
+
+
+
+Biểu tượng HTML
+admin
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -1275,20 +1280,36 @@
 
         const multiSelectState = {
             draft: {
-                grades: ['Lớp 6'],
-                subjects: ['Toán'],
-                modes: ['Đề thi'],
-                difficulties: ['Nhận biết'],
-                hsaElectives: ['Tiếng Anh'],
-                hsaSciences: ['Vật lý']
+                grades: [],
+                subjects: [],
+                modes: [],
+                difficulties: [],
+                hsaElectives: [],
+                hsaSciences: [],
+                pending: {
+                    grades: [],
+                    subjects: [],
+                    modes: [],
+                    difficulties: [],
+                    hsaElectives: [],
+                    hsaSciences: []
+                }
             },
             video: {
-                grades: ['Lớp 6'],
-                subjects: ['Toán'],
-                modes: ['Đề thi'],
-                difficulties: ['Nhận biết'],
-                hsaElectives: ['Tiếng Anh'],
-                hsaSciences: ['Vật lý']
+                grades: [],
+                subjects: [],
+                modes: [],
+                difficulties: [],
+                hsaElectives: [],
+                hsaSciences: [],
+                pending: {
+                    grades: [],
+                    subjects: [],
+                    modes: [],
+                    difficulties: [],
+                    hsaElectives: [],
+                    hsaSciences: []
+                }
             }
         };
 
@@ -1350,6 +1371,32 @@
             openMultiSelectKey = null;
         }
 
+        function getPendingArray(scope, field) {
+            const st = multiSelectState[scope];
+            if (!st) return [];
+            if (!st.pending) {
+                st.pending = {
+                    grades: [...(st.grades || [])],
+                    subjects: [...(st.subjects || [])],
+                    modes: [...(st.modes || [])],
+                    difficulties: [...(st.difficulties || [])],
+                    hsaElectives: [...(st.hsaElectives || [])],
+                    hsaSciences: [...(st.hsaSciences || [])]
+                };
+            }
+            if (!Array.isArray(st.pending[field])) {
+                st.pending[field] = [...(st[field] || [])];
+            }
+            return st.pending[field];
+        }
+
+        function syncPendingFromApplied(scope, field) {
+            const st = multiSelectState[scope];
+            if (!st) return;
+            if (!st.pending) st.pending = {};
+            st.pending[field] = Array.isArray(st[field]) ? [...st[field]] : [];
+        }
+
         function toggleMultiSelectMenu(msKey, event) {
             if (event) event.stopPropagation();
             const targetMenu = document.getElementById(`ms-menu-${msKey}`);
@@ -1357,6 +1404,23 @@
             const willOpen = targetMenu.classList.contains('hidden');
             closeAllMultiSelectMenus();
             if (willOpen) {
+                const parts = msKey.split('-');
+                const scope = parts[0];
+                const fieldMap = {
+                    'grade': 'grades',
+                    'subject': 'subjects',
+                    'mode': 'modes',
+                    'difficulty': 'difficulties',
+                    'hsa-elective': 'hsaElectives',
+                    'hsa-science': 'hsaSciences'
+                };
+                const restKey = parts.slice(1).join('-');
+                const field = fieldMap[restKey];
+                if (scope && field) {
+                    syncPendingFromApplied(scope, field);
+                    if (scope === 'draft') updateDraftCategoryPreviewAndUi();
+                    else if (scope === 'video') updateVideoCategoryPreviewAndUi();
+                }
                 targetMenu.classList.remove('hidden');
                 openMultiSelectKey = msKey;
             }
@@ -1370,34 +1434,47 @@
             }
         });
 
-        function renderMultiSelectMenuHtml(optionsList, selectedArr, onToggleExpr, groupByProp = null) {
-            const selectedSet = new Set(Array.isArray(selectedArr) ? selectedArr : []);
+        function renderMultiSelectMenuHtml(optionsList, pendingArr, appliedArr, scope, field, groupByProp = null) {
+            const pendingSet = new Set(Array.isArray(pendingArr) ? pendingArr : []);
+            const appliedSet = new Set(Array.isArray(appliedArr) ? appliedArr : []);
             let html = '';
+
+            const renderRow = (val, labelText) => {
+                const isPendingChecked = pendingSet.has(val);
+                const isApplied = appliedSet.has(val);
+                return `
+                    <div onclick="event.stopPropagation()" class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-xs transition ${isApplied ? 'bg-emerald-50/80 text-slate-900' : (isPendingChecked ? 'bg-indigo-50/70 text-indigo-900' : 'hover:bg-slate-100 text-slate-700')}">
+                        <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1 ${isApplied ? 'font-bold' : 'font-medium'}">
+                            <input type="checkbox" ${isPendingChecked ? 'checked' : ''} onchange="stageMultiValueInState('${scope}', '${field}', '${escapeHtml(val)}', this.checked)" class="w-3.5 h-3.5 accent-indigo-600 rounded shrink-0">
+                            <span class="truncate">${escapeHtml(labelText)}</span>
+                        </label>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="applySingleOption('${scope}', '${field}', '${escapeHtml(val)}')" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold transition">Áp dụng</button>
+                            ${isApplied ? `<button type="button" onclick="unapplySingleOption('${scope}', '${field}', '${escapeHtml(val)}')" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold transition">Hủy áp dụng</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            };
 
             if (groupByProp) {
                 for (const grp of optionsList) {
                     html += `<div class="px-2.5 py-1 text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">${escapeHtml(grp.group)}</div>`;
                     for (const item of grp.items) {
-                        const checked = selectedSet.has(item.value);
-                        html += `
-                            <label onclick="event.stopPropagation()" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition ${checked ? 'bg-indigo-50 text-indigo-900 font-bold' : 'hover:bg-slate-100 text-slate-700 font-medium'}">
-                                <input type="checkbox" ${checked ? 'checked' : ''} onchange="${onToggleExpr}('${escapeHtml(item.value)}', this.checked)" class="w-3.5 h-3.5 accent-indigo-600 rounded shrink-0">
-                                <span class="truncate">${escapeHtml(item.label)}</span>
-                            </label>
-                        `;
+                        html += renderRow(item.value, item.label);
                     }
                 }
             } else {
                 for (const val of optionsList) {
-                    const checked = selectedSet.has(val);
-                    html += `
-                        <label onclick="event.stopPropagation()" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition ${checked ? 'bg-indigo-50 text-indigo-900 font-bold' : 'hover:bg-slate-100 text-slate-700 font-medium'}">
-                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="${onToggleExpr}('${escapeHtml(val)}', this.checked)" class="w-3.5 h-3.5 accent-indigo-600 rounded shrink-0">
-                            <span class="truncate">${escapeHtml(val)}</span>
-                        </label>
-                    `;
+                    html += renderRow(val, val);
                 }
             }
+
+            html += `
+                <div onclick="event.stopPropagation()" class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5 px-1">
+                    <button type="button" onclick="unapplyAllField('${scope}', '${field}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition">Hủy áp dụng</button>
+                    <button type="button" onclick="applyPendingField('${scope}', '${field}', true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Áp dụng lựa chọn</button>
+                </div>
+            `;
 
             return html;
         }
@@ -1408,17 +1485,71 @@
             return arr.join(', ');
         }
 
-        function updateMultiValueInState(scope, field, value, checked) {
+        function stageMultiValueInState(scope, field, value, checked) {
+            const pend = getPendingArray(scope, field);
+            const idx = pend.indexOf(value);
+            if (checked && idx === -1) pend.push(value);
+            else if (!checked && idx !== -1) pend.splice(idx, 1);
+            if (scope === 'draft') updateDraftCategoryPreviewAndUi();
+            else if (scope === 'video') updateVideoCategoryPreviewAndUi();
+        }
+
+        function applySingleOption(scope, field, value) {
             const st = multiSelectState[scope];
             if (!st) return;
+            const pend = getPendingArray(scope, field);
+            if (!pend.includes(value)) pend.push(value);
             const cur = Array.isArray(st[field]) ? [...st[field]] : [];
-            const idx = cur.indexOf(value);
-            if (checked && idx === -1) {
-                cur.push(value);
-            } else if (!checked && idx !== -1) {
-                cur.splice(idx, 1);
-            }
+            if (!cur.includes(value)) cur.push(value);
             st[field] = cur;
+            st.pending[field] = [...cur];
+
+            if (scope === 'draft') {
+                if (field === 'grades') syncDraftSubjectsWithSelectedGrades();
+                updateDraftCategoryPreviewAndUi();
+            } else if (scope === 'video') {
+                if (field === 'grades') syncVideoSubjectsWithSelectedGrades();
+                updateVideoCategoryPreviewAndUi();
+            }
+        }
+
+        function unapplySingleOption(scope, field, value) {
+            const st = multiSelectState[scope];
+            if (!st) return;
+            st[field] = (Array.isArray(st[field]) ? st[field] : []).filter(x => x !== value);
+            st.pending[field] = getPendingArray(scope, field).filter(x => x !== value);
+
+            if (scope === 'draft') {
+                if (field === 'grades') syncDraftSubjectsWithSelectedGrades();
+                updateDraftCategoryPreviewAndUi();
+            } else if (scope === 'video') {
+                if (field === 'grades') syncVideoSubjectsWithSelectedGrades();
+                updateVideoCategoryPreviewAndUi();
+            }
+        }
+
+        function applyPendingField(scope, field, closeAfter = false) {
+            const st = multiSelectState[scope];
+            if (!st) return;
+            const pend = getPendingArray(scope, field);
+            st[field] = [...pend];
+
+            if (scope === 'draft') {
+                if (field === 'grades') syncDraftSubjectsWithSelectedGrades();
+                updateDraftCategoryPreviewAndUi();
+            } else if (scope === 'video') {
+                if (field === 'grades') syncVideoSubjectsWithSelectedGrades();
+                updateVideoCategoryPreviewAndUi();
+            }
+            if (closeAfter) closeAllMultiSelectMenus();
+        }
+
+        function unapplyAllField(scope, field) {
+            const st = multiSelectState[scope];
+            if (!st) return;
+            st[field] = [];
+            if (!st.pending) st.pending = {};
+            st.pending[field] = [];
 
             if (scope === 'draft') {
                 if (field === 'grades') syncDraftSubjectsWithSelectedGrades();
@@ -1468,12 +1599,12 @@
             const hsaElMenu = document.getElementById('ms-menu-draft-hsa-elective');
             const hsaSciMenu = document.getElementById('ms-menu-draft-hsa-science');
 
-            if (gradeMenu) gradeMenu.innerHTML = renderMultiSelectMenuHtml(GRADE_OPTIONS_GROUPED, grades, "updateMultiValueInState('draft', 'grades'", true);
-            if (subjMenu) subjMenu.innerHTML = renderMultiSelectMenuHtml(availSubjects, st.subjects, "updateMultiValueInState('draft', 'subjects'");
-            if (modeMenu) modeMenu.innerHTML = renderMultiSelectMenuHtml(MODE_OPTIONS, st.modes, "updateMultiValueInState('draft', 'modes'");
-            if (diffMenu) diffMenu.innerHTML = renderMultiSelectMenuHtml(DIFFICULTY_OPTIONS, st.difficulties, "updateMultiValueInState('draft', 'difficulties'");
-            if (hsaElMenu) hsaElMenu.innerHTML = renderMultiSelectMenuHtml(HSA_ELECTIVE_OPTIONS, st.hsaElectives, "updateMultiValueInState('draft', 'hsaElectives'");
-            if (hsaSciMenu) hsaSciMenu.innerHTML = renderMultiSelectMenuHtml(HSA_SCIENCE_OPTIONS, st.hsaSciences, "updateMultiValueInState('draft', 'hsaSciences'");
+            if (gradeMenu) gradeMenu.innerHTML = renderMultiSelectMenuHtml(GRADE_OPTIONS_GROUPED, getPendingArray('draft', 'grades'), grades, 'draft', 'grades', true);
+            if (subjMenu) subjMenu.innerHTML = renderMultiSelectMenuHtml(availSubjects, getPendingArray('draft', 'subjects'), st.subjects, 'draft', 'subjects');
+            if (modeMenu) modeMenu.innerHTML = renderMultiSelectMenuHtml(MODE_OPTIONS, getPendingArray('draft', 'modes'), st.modes, 'draft', 'modes');
+            if (diffMenu) diffMenu.innerHTML = renderMultiSelectMenuHtml(DIFFICULTY_OPTIONS, getPendingArray('draft', 'difficulties'), st.difficulties, 'draft', 'difficulties');
+            if (hsaElMenu) hsaElMenu.innerHTML = renderMultiSelectMenuHtml(HSA_ELECTIVE_OPTIONS, getPendingArray('draft', 'hsaElectives'), st.hsaElectives, 'draft', 'hsaElectives');
+            if (hsaSciMenu) hsaSciMenu.innerHTML = renderMultiSelectMenuHtml(HSA_SCIENCE_OPTIONS, getPendingArray('draft', 'hsaSciences'), st.hsaSciences, 'draft', 'hsaSciences');
 
             const gLbl = document.getElementById('ms-trigger-label-draft-grade');
             const sLbl = document.getElementById('ms-trigger-label-draft-subject');
@@ -1689,12 +1820,12 @@
             const hsaElMenu = document.getElementById('ms-menu-video-hsa-elective');
             const hsaSciMenu = document.getElementById('ms-menu-video-hsa-science');
 
-            if (gradeMenu) gradeMenu.innerHTML = renderMultiSelectMenuHtml(GRADE_OPTIONS_GROUPED, grades, "updateMultiValueInState('video', 'grades'", true);
-            if (subjMenu) subjMenu.innerHTML = renderMultiSelectMenuHtml(availSubjects, st.subjects, "updateMultiValueInState('video', 'subjects'");
-            if (modeMenu) modeMenu.innerHTML = renderMultiSelectMenuHtml(MODE_OPTIONS, st.modes, "updateMultiValueInState('video', 'modes'");
-            if (diffMenu) diffMenu.innerHTML = renderMultiSelectMenuHtml(DIFFICULTY_OPTIONS, st.difficulties, "updateMultiValueInState('video', 'difficulties'");
-            if (hsaElMenu) hsaElMenu.innerHTML = renderMultiSelectMenuHtml(HSA_ELECTIVE_OPTIONS, st.hsaElectives, "updateMultiValueInState('video', 'hsaElectives'");
-            if (hsaSciMenu) hsaSciMenu.innerHTML = renderMultiSelectMenuHtml(HSA_SCIENCE_OPTIONS, st.hsaSciences, "updateMultiValueInState('video', 'hsaSciences'");
+            if (gradeMenu) gradeMenu.innerHTML = renderMultiSelectMenuHtml(GRADE_OPTIONS_GROUPED, getPendingArray('video', 'grades'), grades, 'video', 'grades', true);
+            if (subjMenu) subjMenu.innerHTML = renderMultiSelectMenuHtml(availSubjects, getPendingArray('video', 'subjects'), st.subjects, 'video', 'subjects');
+            if (modeMenu) modeMenu.innerHTML = renderMultiSelectMenuHtml(MODE_OPTIONS, getPendingArray('video', 'modes'), st.modes, 'video', 'modes');
+            if (diffMenu) diffMenu.innerHTML = renderMultiSelectMenuHtml(DIFFICULTY_OPTIONS, getPendingArray('video', 'difficulties'), st.difficulties, 'video', 'difficulties');
+            if (hsaElMenu) hsaElMenu.innerHTML = renderMultiSelectMenuHtml(HSA_ELECTIVE_OPTIONS, getPendingArray('video', 'hsaElectives'), st.hsaElectives, 'video', 'hsaElectives');
+            if (hsaSciMenu) hsaSciMenu.innerHTML = renderMultiSelectMenuHtml(HSA_SCIENCE_OPTIONS, getPendingArray('video', 'hsaSciences'), st.hsaSciences, 'video', 'hsaSciences');
 
             const gLbl = document.getElementById('ms-trigger-label-video-grade');
             const sLbl = document.getElementById('ms-trigger-label-video-subject');
@@ -3286,9 +3417,22 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            populateDraftSubjectsForGrade('Lớp 6');
+            multiSelectState.draft.grades = ['Lớp 6'];
+            multiSelectState.draft.subjects = ['Toán'];
+            multiSelectState.draft.modes = ['Đề thi'];
+            multiSelectState.draft.difficulties = ['Nhận biết'];
+            multiSelectState.draft.hsaElectives = ['Tiếng Anh'];
+            multiSelectState.draft.hsaSciences = ['Vật lý'];
+            ['grades', 'subjects', 'modes', 'difficulties', 'hsaElectives', 'hsaSciences'].forEach(f => syncPendingFromApplied('draft', f));
             updateDraftCategoryPreviewAndUi();
-            populateVideoSubjectsForGrade('Lớp 6');
+
+            multiSelectState.video.grades = ['Lớp 6'];
+            multiSelectState.video.subjects = ['Toán'];
+            multiSelectState.video.modes = ['Đề thi'];
+            multiSelectState.video.difficulties = ['Nhận biết'];
+            multiSelectState.video.hsaElectives = ['Tiếng Anh'];
+            multiSelectState.video.hsaSciences = ['Vật lý'];
+            ['grades', 'subjects', 'modes', 'difficulties', 'hsaElectives', 'hsaSciences'].forEach(f => syncPendingFromApplied('video', f));
             updateVideoCategoryPreviewAndUi();
             initDefaultDraftQuestions(10);
             toggleScheduleInputs('draft');
