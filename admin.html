@@ -1403,11 +1403,9 @@
         }
 
         function formatMultiTriggerSummary(selectedArr, placeholderText) {
-            const arr = Array.isArray(selectedArr) ? selectedArr : [];
+            const arr = Array.isArray(selectedArr) ? selectedArr.filter(Boolean) : [];
             if (arr.length === 0) return placeholderText;
-            if (arr.length === 1) return arr[0];
-            if (arr.length <= 2) return arr.join(', ');
-            return `${arr[0]} (+${arr.length - 1} mục)`;
+            return arr.join(', ');
         }
 
         function updateMultiValueInState(scope, field, value, checked) {
@@ -1433,34 +1431,28 @@
 
         function syncDraftSubjectsWithSelectedGrades() {
             const st = multiSelectState.draft;
+            if (!Array.isArray(st.grades) || st.grades.length === 0) return;
             const avail = getUnionSubjectsForGrades(st.grades);
             const availSet = new Set(avail);
-            let kept = (st.subjects || []).filter(s => availSet.has(s));
-            if (kept.length === 0 && avail.length > 0) {
-                kept = [avail[0]];
-            }
-            st.subjects = kept;
+            st.subjects = (st.subjects || []).filter(s => availSet.has(s));
         }
 
         function syncVideoSubjectsWithSelectedGrades() {
             const st = multiSelectState.video;
+            if (!Array.isArray(st.grades) || st.grades.length === 0) return;
             const avail = getUnionSubjectsForGrades(st.grades);
             const availSet = new Set(avail);
-            let kept = (st.subjects || []).filter(s => availSet.has(s));
-            if (kept.length === 0 && avail.length > 0) {
-                kept = [avail[0]];
-            }
-            st.subjects = kept;
+            st.subjects = (st.subjects || []).filter(s => availSet.has(s));
         }
 
         function populateDraftSubjectsForGrade(gradeVal, preferredSubject = '') {
             const st = multiSelectState.draft;
-            st.grades = [gradeVal];
+            st.grades = gradeVal ? [gradeVal] : [];
             const avail = getUnionSubjectsForGrades(st.grades);
             if (preferredSubject && avail.includes(preferredSubject)) {
                 st.subjects = [preferredSubject];
             } else {
-                st.subjects = [avail[0]];
+                st.subjects = avail[0] ? [avail[0]] : [];
             }
         }
 
@@ -1587,46 +1579,52 @@
         }
 
         function buildCategoryPayloadFromMultiState(st) {
-            const grades = Array.isArray(st.grades) ? [...st.grades] : [];
-            const rawSubjects = Array.isArray(st.subjects) ? [...st.subjects] : [];
-            const modes = Array.isArray(st.modes) ? [...st.modes] : [];
-            const difficulties = Array.isArray(st.difficulties) ? [...st.difficulties] : [];
-            const hsaElectives = Array.isArray(st.hsaElectives) ? [...st.hsaElectives] : [];
-            const hsaSciences = Array.isArray(st.hsaSciences) ? [...st.hsaSciences] : [];
+            const grades = Array.isArray(st.grades) ? [...st.grades].filter(Boolean) : [];
+            const rawSubjects = Array.isArray(st.subjects) ? [...st.subjects].filter(Boolean) : [];
+            const modes = Array.isArray(st.modes) ? [...st.modes].filter(Boolean) : [];
+            const difficulties = Array.isArray(st.difficulties) ? [...st.difficulties].filter(Boolean) : [];
+            const hsaElectives = Array.isArray(st.hsaElectives) ? [...st.hsaElectives].filter(Boolean) : [];
+            const hsaSciences = Array.isArray(st.hsaSciences) ? [...st.hsaSciences].filter(Boolean) : [];
 
-            const primaryGrade = grades[0] || 'Lớp 6';
-            const levelGroup = getGradeLevelGroup(primaryGrade);
+            const primaryGrade = grades[0] || '';
+            const levelGroup = primaryGrade ? getGradeLevelGroup(primaryGrade) : '';
             const allSpecialized = grades.length > 0 && grades.every(g => isSpecializedExamTrack(g));
             const hasHsa = grades.includes('Ôn thi ĐGNL - HSA');
 
             const expandedSubjects = [];
             for (const s of rawSubjects) {
                 if (hasHsa && s === 'Khoa học hoặc Tiếng Anh (Tự chọn)') {
-                    const useElectives = hsaElectives.length > 0 ? hsaElectives : ['Tiếng Anh'];
-                    for (const el of useElectives) {
-                        if (el === 'Khoa học') {
-                            const useSci = hsaSciences.length > 0 ? hsaSciences : ['Vật lý'];
-                            for (const sc of useSci) {
-                                const label = `Khoa học (${sc})`;
-                                if (!expandedSubjects.includes(label)) expandedSubjects.push(label);
+                    if (hsaElectives.length > 0) {
+                        for (const el of hsaElectives) {
+                            if (el === 'Khoa học') {
+                                if (hsaSciences.length > 0) {
+                                    for (const sc of hsaSciences) {
+                                        const label = `Khoa học (${sc})`;
+                                        if (!expandedSubjects.includes(label)) expandedSubjects.push(label);
+                                    }
+                                } else if (!expandedSubjects.includes('Khoa học')) {
+                                    expandedSubjects.push('Khoa học');
+                                }
+                            } else if (!expandedSubjects.includes(el)) {
+                                expandedSubjects.push(el);
                             }
-                        } else if (!expandedSubjects.includes(el)) {
-                            expandedSubjects.push(el);
                         }
+                    } else if (!expandedSubjects.includes(s)) {
+                        expandedSubjects.push(s);
                     }
                 } else if (!expandedSubjects.includes(s)) {
                     expandedSubjects.push(s);
                 }
             }
 
-            const finalSubjects = expandedSubjects.length > 0 ? expandedSubjects : ['Toán'];
-            const finalModes = allSpecialized ? [] : (modes.length > 0 ? modes : ['Đề thi']);
-            const showDifficulty = !allSpecialized && finalModes.length > 0;
-            const finalDifficulties = showDifficulty && difficulties.length > 0 ? difficulties : [];
+            const finalSubjects = expandedSubjects;
+            const finalModes = allSpecialized ? [] : modes;
+            const showDifficulty = !allSpecialized && (finalModes.includes('Đề thi') || finalModes.includes('Luyện tập') || finalModes.length === 0);
+            const finalDifficulties = showDifficulty ? difficulties : [];
 
             return {
                 levelGroup,
-                grade: grades.join(', ') || primaryGrade,
+                grade: grades.join(', '),
                 subject: finalSubjects.join(', '),
                 examMode: finalModes.join(', '),
                 difficulty: finalDifficulties.join(', '),
@@ -1653,7 +1651,7 @@
             const difficulty = ex?.difficulty || '';
 
             const parts = [];
-            const gradesList = Array.isArray(ex?.grades) && ex.grades.length > 0 ? ex.grades : (grade ? [grade] : []);
+            const gradesList = Array.isArray(ex?.grades) && ex.grades.length > 0 ? ex.grades : (grade ? grade.split(',').map(s => s.trim()).filter(Boolean) : []);
             if (gradesList.length === 1 && levelGroup && gradesList[0] !== levelGroup) {
                 parts.push(`${levelGroup} - ${gradesList[0]}`);
             } else if (grade || levelGroup) {
@@ -1670,12 +1668,12 @@
         // =========================================================================
         function populateVideoSubjectsForGrade(gradeVal, preferredSubject = '') {
             const st = multiSelectState.video;
-            st.grades = [gradeVal];
+            st.grades = gradeVal ? [gradeVal] : [];
             const avail = getUnionSubjectsForGrades(st.grades);
             if (preferredSubject && avail.includes(preferredSubject)) {
                 st.subjects = [preferredSubject];
             } else {
-                st.subjects = [avail[0]];
+                st.subjects = avail[0] ? [avail[0]] : [];
             }
         }
 
@@ -1953,7 +1951,7 @@
                 if (gradeFilter && !vidGrades.includes(gradeFilter)) return false;
                 if (modeFilter && !vidModes.includes(modeFilter)) return false;
                 if (search) {
-                    const hay = `${vid.title || ''} ${vid.subject || ''} ${vid.grade || ''} ${vid.description || ''}`.toLowerCase();
+                    const hay = `${vid.title || ''} ${vid.subject || ''} ${vid.grade || ''} ${vid.difficulty || ''} ${vid.description || ''}`.toLowerCase();
                     if (!hay.includes(search)) return false;
                 }
                 return true;
@@ -4170,96 +4168,131 @@
                         <button type="button" onclick="selectStudentGroup('${escapeHtml(g.groupKey)}')" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 bg-white transition flex items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(g.studentName)}</div>
-                                <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
-                                    <span>${g.studentUser ? `TK: <strong class="font-mono text-slate-700">${escapeHtml(g.studentUser)}</strong> • ` : ''}<strong class="text-indigo-700">${g.submissions.length}</strong> bài đã nộp</span>
-                                    ${unreviewedCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${unreviewedCount} chưa nhận xét</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Đã nhận xét đủ</span>`}
+                                <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                                    ${g.studentUser ? `<span class="font-mono text-indigo-700">@${escapeHtml(g.studentUser)}</span><span>•</span>` : ''}
+                                    <span><strong>${g.submissions.length}</strong> bài đã nộp</span>
+                                    <span>•</span>
+                                    <span>TB: <strong class="text-slate-800">${avgScore.toFixed(2)}</strong></span>
                                 </div>
                             </div>
-                            <div class="text-right shrink-0">
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs font-extrabold">TB ${avgScore.toFixed(2)}</span>
-                                <div class="text-[11px] font-semibold text-indigo-600 mt-1">Xem bài →</div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                ${unreviewedCount > 0
+                                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${unreviewedCount} mới</span>`
+                                    : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Đã xem</span>`}
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                             </div>
                         </button>
                     `;
                 }).join('');
+                if (window.lucide) lucide.createIcons();
                 return;
             }
 
-            if (headingEl) headingEl.textContent = 'Bài làm của học sinh';
-            if (subheadingEl) subheadingEl.textContent = 'Chọn 1 bài làm để chấm & gửi nhận xét';
+            if (headingEl) headingEl.textContent = 'Các bài làm của học sinh';
+            if (subheadingEl) subheadingEl.textContent = 'Chọn một bài thi để xem đáp án, chấm điểm & gửi nhận xét';
             groupsListEl.classList.add('hidden');
             detailViewEl.classList.remove('hidden');
-            if (groupTitleEl) {
-                groupTitleEl.textContent = `${activeGroup.studentName}${activeGroup.studentUser ? ` (${activeGroup.studentUser})` : ''} — ${activeGroup.submissions.length} bài`;
-            }
+            groupTitleEl.textContent = activeGroup.studentUser
+                ? `${activeGroup.studentName} (@${activeGroup.studentUser})`
+                : activeGroup.studentName;
 
-            subsContainer.innerHTML = activeGroup.submissions.map(sub => {
+            const studentSubs = [...activeGroup.submissions].sort((a, b) => (b.submittedAtTs || 0) - (a.submittedAtTs || 0));
+
+            subsContainer.innerHTML = studentSubs.map(sub => {
                 const isSelected = sub.id === selectedReviewSubmissionId;
                 const details = Array.isArray(sub.details) ? sub.details : [];
                 const hasComment = Boolean(sub.overallComment) || details.some(d => Boolean(d?.adminComment));
+
                 return `
                     <div onclick="openSubmissionReview('${sub.id}')" class="p-3.5 rounded-xl border cursor-pointer transition ${isSelected ? 'border-indigo-500 bg-indigo-50/60 shadow-xs' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(sub.examTitle)}</div>
-                                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(sub.submittedAt || '')}</div>
+                                <div class="font-bold text-sm text-slate-900 line-clamp-1">${escapeHtml(sub.examTitle)}</div>
+                                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(sub.submittedAt || '')}</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-xs font-extrabold shrink-0">${Number(sub.score10 || 0).toFixed(2)}đ</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-400 font-extrabold text-xs shrink-0">${Number(sub.score10 || 0).toFixed(2)}đ</span>
                         </div>
                         <div class="mt-2 flex items-center justify-between text-[11px]">
-                            <span class="text-slate-500">Đúng: <strong class="text-emerald-700">${sub.correctCount || 0}</strong> • Sai: <strong class="text-rose-600">${sub.wrongCount || 0}</strong></span>
-                            ${hasComment ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Đã nhận xét</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Chưa nhận xét</span>`}
+                            <span class="text-slate-500">Đúng: <strong class="text-emerald-700">${sub.correctUnits ?? sub.correctCount ?? 0}</strong> • Sai: <strong class="text-rose-600">${sub.wrongUnits ?? sub.wrongCount ?? 0}</strong></span>
+                            ${hasComment
+                                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Đã nhận xét</span>`
+                                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Chưa nhận xét</span>`}
                         </div>
                     </div>
                 `;
             }).join('');
+            if (window.lucide) lucide.createIcons();
         }
 
-        function openSubmissionReview(subId, silent = false) {
+        function openSubmissionReview(subId, isSilentRefresh = false) {
             const sub = cachedSubmissions.find(s => s.id === subId);
             if (!sub) return;
-            selectedReviewSubmissionId = sub.id;
+            selectedReviewSubmissionId = subId;
             selectedStudentGroupKey = getSubmissionStudentGroupKey(sub);
-            if (!silent) renderSubmissionsPanel();
+
+            if (!isSilentRefresh) {
+                renderSubmissionsPanel();
+            }
 
             document.getElementById('submission-review-placeholder').classList.add('hidden');
             document.getElementById('submission-review-panel').classList.remove('hidden');
 
-            document.getElementById('rev-student-name').textContent = `Học sinh: ${sub.studentName}${sub.studentUser ? ` (@${sub.studentUser})` : ''}`;
+            document.getElementById('rev-student-name').textContent = sub.studentUser ? `Học sinh: ${sub.studentName} (@${sub.studentUser})` : `Học sinh: ${sub.studentName}`;
             document.getElementById('rev-exam-title').textContent = sub.examTitle;
-            document.getElementById('rev-meta').textContent = `Nộp lúc: ${sub.submittedAt || '--'} • Thời gian làm: ${sub.timeSpentText || '--'}`;
+            document.getElementById('rev-meta').textContent = `Nộp lúc: ${sub.submittedAt || '--'}`;
             document.getElementById('rev-score').textContent = Number(sub.score10 || 0).toFixed(2);
-            document.getElementById('rev-correct-count').textContent = sub.correctCount || 0;
-            document.getElementById('rev-wrong-count').textContent = sub.wrongCount || 0;
-            document.getElementById('rev-unanswered-count').textContent = sub.unansweredCount || 0;
+            document.getElementById('rev-correct-count').textContent = sub.correctUnits ?? sub.correctCount ?? 0;
+            document.getElementById('rev-wrong-count').textContent = sub.wrongUnits ?? sub.wrongCount ?? 0;
+            document.getElementById('rev-unanswered-count').textContent = sub.unansweredUnits ?? sub.unansweredCount ?? 0;
 
-            const activeCommentEl = document.activeElement;
-            const overallInput = document.getElementById('rev-overall-comment');
-            if (!silent || activeCommentEl !== overallInput) {
-                overallInput.value = sub.overallComment || '';
+            const commentInput = document.getElementById('rev-overall-comment');
+            if (!isSilentRefresh || document.activeElement !== commentInput) {
+                commentInput.value = sub.overallComment || '';
             }
 
             const qList = document.getElementById('rev-questions-list');
             const details = Array.isArray(sub.details) ? sub.details : [];
             qList.innerHTML = details.map((d, idx) => {
-                const statusBadge = d.isUnanswered
-                    ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">Chưa làm</span>`
+                if (d.type === 'tf' && Array.isArray(d.statements) && d.statements.length > 0) {
+                    return `
+                        <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/25 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-sm text-indigo-950">Câu ${d.number} (Đúng/Sai từng ý)</span>
+                                <span class="text-xs font-bold text-indigo-700">${d.earnedUnits || 0}/${d.totalUnits || d.statements.length} ý đúng</span>
+                            </div>
+                            <div class="space-y-1.5 pl-2 border-l-2 border-indigo-300">
+                                ${d.statements.map(st => {
+                                    const stColor = !st.studentAnswer ? 'text-slate-500' : (st.isCorrect ? 'text-emerald-700' : 'text-rose-600');
+                                    return `<div class="text-xs flex flex-wrap items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"><span><strong>${escapeHtml(st.label || `Ý ${st.key})`)}</strong> • HS chọn: <strong class="${stColor}">${escapeHtml(st.studentAnswer || 'Bỏ trống')}</strong></span><span class="text-slate-600">Đáp án: <strong class="text-emerald-700">${escapeHtml(st.correctAnswer)}</strong></span></div>`;
+                                }).join('')}
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nhận xét của Admin cho Câu ${d.number}:</label>
+                                <input type="text" data-q-comment-idx="${idx}" value="${escapeHtml(d.adminComment || '')}" placeholder="Nhập nhận xét cho câu ${d.number}..." class="w-full bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none">
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const statusBadge = !d.studentAnswer
+                    ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-bold">Chưa làm</span>`
                     : (d.isCorrect
-                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đúng</span>`
-                        : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">Sai</span>`);
+                        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đúng</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">Sai</span>`);
 
                 return `
-                    <div class="p-3.5 rounded-xl border ${d.isCorrect ? 'border-emerald-200 bg-emerald-50/25' : (d.isUnanswered ? 'border-slate-200 bg-slate-50/60' : 'border-rose-200 bg-rose-50/25')} space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="font-bold text-xs text-slate-800">${escapeHtml(d.label || `Câu ${d.number}`)} <span class="text-slate-400 font-normal">(${escapeHtml(d.typeLabel || '')})</span></div>
-                            ${statusBadge}
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 text-xs">
-                            <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">HS chọn: <strong class="text-slate-900">${escapeHtml(d.studentAnswer || '(Trống)')}</strong></div>
-                            <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">Đáp án đúng: <strong class="text-emerald-700">${escapeHtml(d.correctAnswer || '')}</strong></div>
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-xs">
+                                <span class="font-bold text-sm text-slate-900">Câu ${d.number}</span>
+                                ${statusBadge}
+                                <span class="text-slate-600">HS chọn: <strong class="text-slate-900">${escapeHtml(d.studentAnswer || 'Bỏ trống')}</strong></span>
+                                <span class="text-slate-600">• Đáp án: <strong class="text-emerald-700">${escapeHtml(d.correctAnswer)}</strong></span>
+                            </div>
                         </div>
                         <div>
-                            <input type="text" data-comment-idx="${idx}" value="${escapeHtml(d.adminComment || '')}" placeholder="Nhận xét riêng cho mục này (tùy chọn)..." class="rev-item-comment w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none">
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nhận xét của Admin cho Câu ${d.number}:</label>
+                            <input type="text" data-q-comment-idx="${idx}" value="${escapeHtml(d.adminComment || '')}" placeholder="Nhập nhận xét cho câu ${d.number}..." class="w-full bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none">
                         </div>
                     </div>
                 `;
@@ -4271,19 +4304,17 @@
             const sub = cachedSubmissions.find(s => s.id === selectedReviewSubmissionId);
             if (!sub) return;
             const overallComment = document.getElementById('rev-overall-comment').value.trim();
-            const commentInputs = document.querySelectorAll('.rev-item-comment');
-            const updatedDetails = (Array.isArray(sub.details) ? sub.details : []).map((d, idx) => ({
-                ...d,
-                adminComment: commentInputs[idx] ? commentInputs[idx].value.trim() : (d.adminComment || '')
-            }));
+            const updatedDetails = Array.isArray(sub.details) ? [...sub.details] : [];
+            document.querySelectorAll('[data-q-comment-idx]').forEach(inp => {
+                const idx = parseInt(inp.getAttribute('data-q-comment-idx'), 10);
+                if (updatedDetails[idx]) updatedDetails[idx] = { ...updatedDetails[idx], adminComment: inp.value.trim() };
+            });
 
             try {
                 await rtdb.ref(`submissions/${sub.id}`).update({
-                    overallComment,
-                    details: updatedDetails,
-                    reviewedAt: new Date().toLocaleString('vi-VN')
+                    overallComment, details: updatedDetails, reviewedAt: new Date().toLocaleString('vi-VN')
                 });
-                showToast('Đã lưu & gửi nhận xét cho học sinh!', 'success');
+                showToast('Đã lưu & gửi nhận xét cho học sinh thành công!', 'success');
             } catch (err) {
                 console.error(err);
                 showToast('Lỗi khi lưu nhận xét lên Firebase!', 'error');
@@ -4291,8 +4322,15 @@
         }
 
         function escapeHtml(str) {
-            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
     </script>
+
+    <FollowUp label="Want me to check how student.html reads and filters these selected categories?" query="Yes, check how student.html reads and filters these selected categories so everything stays in sync." />
 </body>
 </html>
