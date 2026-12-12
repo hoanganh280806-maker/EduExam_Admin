@@ -2315,7 +2315,7 @@
             return isNaN(ts) ? null : ts;
         }
 
-        function getExamAccessState(exam, nowTs = Date.now()) {
+        function getExamAccessState(exam, nowTs = getEstimatedServerNow()) {
             if (!exam) return { canTake: false, reason: 'Không tồn tại', label: 'Đã khóa', tone: 'rose' };
             if (exam.isLocked) {
                 return { canTake: false, reason: 'Đề thi đang bị Admin khóa.', label: 'Đang khóa', tone: 'rose' };
@@ -2356,7 +2356,7 @@
         function buildSchedulePayloadFromDraft() {
             const isLocked = Boolean(document.getElementById('draft-exam-locked')?.checked);
             const scheduleMode = document.getElementById('draft-schedule-mode')?.value || 'always';
-            const nowTs = Date.now();
+            const nowTs = getEstimatedServerNow();
             let windowDurationMinutes = null;
             let windowStartedAtTs = null;
             let openAtTs = null;
@@ -2398,7 +2398,7 @@
             document.getElementById('modal-schedule-mode').value = mode;
             document.getElementById('modal-duration-minutes').value = ex.windowDurationMinutes || 60;
             document.getElementById('modal-reset-start-now').checked = false;
-            const now = Date.now();
+            const now = getEstimatedServerNow();
             document.getElementById('modal-open-at').value = toDatetimeLocalValue(ex.openAtTs || now);
             document.getElementById('modal-close-at').value = toDatetimeLocalValue(ex.closeAtTs || (now + 3600000));
             toggleScheduleInputs('modal');
@@ -2420,7 +2420,7 @@
             if (!ex) return;
             const isLocked = Boolean(document.getElementById('modal-exam-locked').checked);
             const scheduleMode = document.getElementById('modal-schedule-mode').value;
-            const nowTs = Date.now();
+            const nowTs = getEstimatedServerNow();
             let windowDurationMinutes = null;
             let windowStartedAtTs = null;
             let openAtTs = null;
@@ -3307,7 +3307,7 @@
                 displayName: matched.displayName,
                 privateId: String(matched.privateId).toUpperCase(),
                 disabled: false,
-                loggedInAt: Date.now()
+                loggedInAt: getEstimatedServerNow()
             };
             localStorage.setItem(ADMIN_AUTH_SESSION_KEY, JSON.stringify(sessionData));
             applyAdminSessionUI(sessionData);
@@ -4334,7 +4334,7 @@
                 return;
             }
 
-            const nowTs = Date.now();
+            const nowTs = getEstimatedServerNow();
             grid.innerHTML = exams.map(ex => {
                 const access = getExamAccessState(ex, nowTs);
                 const badgeMap = {
