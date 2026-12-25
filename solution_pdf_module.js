@@ -1,5 +1,6 @@
 (function () {
     const LOCAL_PREFIX = 'eduexam_solution_pdf_v1_';
+    const A4_PREVIEW_WIDTH = 900; // chuẩn tỷ lệ A4 nét, nhẹ cho xem trước
 
     class SolutionPdfModule {
         constructor(options = {}) {
@@ -10,7 +11,7 @@
 
             this.container = null;
             this.selectedExamId = '';
-            this.draftPdf = null; // { fileName, sizeBytes, pageCount, dataUrl, previews: [] }
+            this.draftPdf = null; // { fileName, sizeBytes, pageCount, dataUrl, pages: [{ page, width, height, dataUrl }] }
             this.remotePdf = null;
             this.previewPageIdx = 0;
             this.isBusy = false;
@@ -49,6 +50,23 @@
             ).join('');
         }
 
+        _normalizeDoc(doc) {
+            if (!doc) return null;
+            let pages = Array.isArray(doc.pages) ? doc.pages : [];
+            if (!pages.length && Array.isArray(doc.previews)) {
+                pages = doc.previews.map((img, idx) => ({
+                    page: idx + 1,
+                    dataUrl: typeof img === 'string' ? img : (img?.dataUrl || '')
+                }));
+            }
+            pages = pages.filter(p => p && p.dataUrl);
+            return {
+                ...doc,
+                pages,
+                pageCount: doc.pageCount || pages.length
+            };
+        }
+
         async loadExamSolution(examId) {
             this.selectedExamId = examId || '';
             this.draftPdf = null;
@@ -75,7 +93,7 @@
                 } catch (_) {}
             }
 
-            this.remotePdf = loaded || null;
+            this.remotePdf = this._normalizeDoc(loaded);
             this._renderStatusAndPreview();
         }
 
@@ -90,25 +108,24 @@
                 return;
             }
 
-            if (file.size > 12 * 1024 * 1024) {
-                this.onNotify('File PDF vượt quá 12MB, nên nén bớt trước khi tải.', 'warning');
-            }
-
             this.isBusy = true;
-            this._renderStatusAndPreview('Đang đọc file PDF và tạo ảnh xem trước...');
+            this._renderStatusAndPreview('Đang đọc toàn bộ trang PDF...');
 
             try {
                 const dataUrl = await this._readFileAsDataUrl(file);
-                const previews = await this._renderPdfPreviews(dataUrl);
+                const pages = await this._renderAllPdfPages(dataUrl, (done, total) => {
+                    this._renderStatusAndPreview(`Đang xuất ảnh chuẩn A4: trang ${done} / ${total}...`);
+                });
+
                 this.draftPdf = {
                     fileName: file.name,
                     sizeBytes: file.size,
-                    pageCount: previews.length,
+                    pageCount: pages.length,
                     dataUrl,
-                    previews
+                    pages
                 };
                 this.previewPageIdx = 0;
-                this.onNotify(`Đã nạp "${file.name}" (${previews.length} trang). Bấm Lưu để gắn vào đề.`, 'success');
+                this.onNotify(`Đã đọc đủ ${pages.length} trang PDF (1 trang = 1 ảnh A4). Bấm Lưu để gắn vào đề.`, 'success');
             } catch (err) {
                 console.error(err);
                 this.onNotify('Không đọc được file PDF lời giải!', 'error');
@@ -124,54 +141,75 @@
                 this.onNotify('Hãy chọn đề thi trước khi lưu!', 'warning');
                 return;
             }
-            if (!this.draftPdf?.dataUrl) {
+            if (!this.draftPdf?.pages?.length) {
                 this.onNotify('Hãy chọn file PDF lời giải mới trước khi lưu!', 'warning');
                 return;
             }
 
             const session = this.getAdminSession() || {};
-            const payload = {
+            const baseMeta = {
                 examId: this.selectedExamId,
                 adminPrivateId: String(session.privateId || '').toUpperCase(),
                 updatedBy: session.user || 'admin',
                 fileName: this.draftPdf.fileName,
                 sizeBytes: this.draftPdf.sizeBytes,
-                pageCount: this.draftPdf.pageCount,
-                dataUrl: this.draftPdf.dataUrl,
-                previews: this.draftPdf.previews.slice(0, 6), // giữ tối đa 6 trang preview nhẹ
+                pageCount: this.draftPdf.pages.length,
                 updatedAtTs: Date.now(),
                 updatedAt: new Date().toLocaleString('vi-VN')
             };
 
-            this.isBusy = true;
-            this._renderStatusAndPreview('Đang lưu file PDF lời giải...');
+            const fullPayload = {
+                ...baseMeta,
+                dataUrl: this.draftPdf.dataUrl,
+                pages: this.draftPdf.pages
+            };
 
-            let savedCloud = false;
+            // Bản nhẹ hơn (bỏ dataUrl gốc) dùng khi file PDF quá lớn khiến RTDB từ chối
+            const pagesOnlyPayload = {
+                ...baseMeta,
+                pages: this.draftPdf.pages
+            };
+
+            this.isBusy = true;
+            this._renderStatusAndPreview(`Đang lưu ${this.draftPdf.pages.length} trang lời giải...`);
+
+            let savedCloudMode = null;
             if (this.rtdb) {
                 try {
-                    await this.rtdb.ref(`examSolutions/${this.selectedExamId}`).set(payload);
-                    savedCloud = true;
+                    await this.rtdb.ref(`examSolutions/${this.selectedExamId}`).set(fullPayload);
+                    savedCloudMode = 'full';
                 } catch (err) {
-                    console.warn('RTDB save failed, saving local fallback:', err);
+                    console.warn('RTDB full payload failed, trying pages-only:', err);
+                    try {
+                        await this.rtdb.ref(`examSolutions/${this.selectedExamId}`).set(pagesOnlyPayload);
+                        savedCloudMode = 'pages-only';
+                    } catch (err2) {
+                        console.warn('RTDB pages-only failed:', err2);
+                    }
                 }
             }
 
             try {
-                localStorage.setItem(LOCAL_PREFIX + this.selectedExamId, JSON.stringify(payload));
-            } catch (_) {}
+                localStorage.setItem(LOCAL_PREFIX + this.selectedExamId, JSON.stringify(fullPayload));
+            } catch (_) {
+                try {
+                    localStorage.setItem(LOCAL_PREFIX + this.selectedExamId, JSON.stringify(pagesOnlyPayload));
+                } catch (_) {}
+            }
 
-            this.remotePdf = payload;
+            this.remotePdf = this._normalizeDoc(savedCloudMode === 'full' ? fullPayload : pagesOnlyPayload);
             this.draftPdf = null;
             this.previewPageIdx = 0;
             this.isBusy = false;
             this._renderStatusAndPreview();
 
-            this.onNotify(
-                savedCloud
-                    ? 'Đã lưu PDF lời giải lên Firebase thành công!'
-                    : 'Đã lưu tạm PDF lời giải trên trình duyệt (kiểm tra dung lượng/Rules RTDB).',
-                savedCloud ? 'success' : 'warning'
-            );
+            if (savedCloudMode === 'full') {
+                this.onNotify(`Đã lưu đủ ${this.remotePdf.pageCount} trang + file PDF gốc lên Firebase!`, 'success');
+            } else if (savedCloudMode === 'pages-only') {
+                this.onNotify(`Đã lưu đủ ${this.remotePdf.pageCount} trang ảnh A4 lên Firebase (bỏ bản PDF gốc do vượt hạn mức RTDB).`, 'warning');
+            } else {
+                this.onNotify('Không lưu được lên Firebase (kiểm tra dung lượng/Rules), đã lưu tạm trên trình duyệt.', 'warning');
+            }
         }
 
         async deleteSolution() {
@@ -189,7 +227,7 @@
 
         changePage(delta) {
             const active = this.draftPdf || this.remotePdf;
-            const pages = active?.previews || [];
+            const pages = active?.pages || [];
             if (!pages.length) return;
             const next = this.previewPageIdx + delta;
             if (next >= 0 && next < pages.length) {
@@ -200,7 +238,10 @@
 
         downloadActivePdf() {
             const active = this.draftPdf || this.remotePdf;
-            if (!active?.dataUrl) return;
+            if (!active?.dataUrl) {
+                this.onNotify('Bản lưu hiện tại chỉ có ảnh từng trang, không có file PDF gốc để tải.', 'warning');
+                return;
+            }
             const a = document.createElement('a');
             a.href = active.dataUrl;
             a.download = active.fileName || `loi-giai-${this.selectedExamId}.pdf`;
@@ -216,7 +257,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                         <div>
                             <h2 class="text-xl font-bold text-slate-900">PDF Lời Giải Chi Tiết</h2>
-                            <p class="text-xs text-slate-500 mt-1">Gắn hoặc cập nhật file PDF lời giải cho từng đề thi đã xuất bản.</p>
+                            <p class="text-xs text-slate-500 mt-1">Đọc đủ 100% số trang PDF • Mỗi trang xuất thành 1 ảnh chuẩn khổ A4.</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <button type="button" id="sol-download-btn" onclick="window.__solPdfMod?.downloadActivePdf()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Tải PDF</button>
@@ -244,14 +285,14 @@
 
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold uppercase text-slate-500">Xem trước trang lời giải</span>
+                            <span class="text-xs font-bold uppercase text-slate-500">Xem trước trang lời giải (A4)</span>
                             <div class="flex items-center gap-2">
                                 <button type="button" onclick="window.__solPdfMod?.changePage(-1)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold">Trước</button>
                                 <span id="sol-page-ind" class="text-xs font-mono font-bold text-slate-700">0 / 0</span>
                                 <button type="button" onclick="window.__solPdfMod?.changePage(1)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold">Sau</button>
                             </div>
                         </div>
-                        <div id="sol-preview-box" class="bg-slate-100 rounded-2xl border border-slate-200 min-h-[320px] max-h-[520px] overflow-auto p-4 flex items-center justify-center"></div>
+                        <div id="sol-preview-box" class="bg-slate-100 rounded-2xl border border-slate-200 min-h-[360px] max-h-[72vh] overflow-y-auto overflow-x-hidden p-4 block"></div>
                     </div>
                 </div>
             `;
@@ -282,6 +323,7 @@
                     metaBar.innerHTML = `<span class="text-slate-500">Đề này chưa có file PDF lời giải.</span>`;
                 } else {
                     const kb = ((active.sizeBytes || 0) / 1024).toFixed(1);
+                    const totalPages = active.pages?.length || active.pageCount || 0;
                     const badge = isDraft
                         ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Chưa lưu</span>`
                         : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Đã lưu (${this._esc(active.updatedAt || '')})</span>`;
@@ -289,23 +331,33 @@
                         <div class="flex items-center gap-2 flex-wrap">
                             ${badge}
                             <strong>${this._esc(active.fileName)}</strong>
-                            <span class="text-slate-500">${kb} KB • ${active.pageCount || 0} trang</span>
+                            <span class="text-slate-500">${kb} KB • ${totalPages} trang</span>
                         </div>
                     `;
                 }
             }
 
-            const pages = active?.previews || [];
+            const pages = active?.pages || [];
             if (!pages.length) {
                 if (pageInd) pageInd.textContent = '0 / 0';
-                if (previewBox) previewBox.innerHTML = `<p class="text-xs text-slate-400">Chưa có ảnh xem trước PDF.</p>`;
+                if (previewBox) {
+                    previewBox.innerHTML = `<div class="py-24 text-center text-xs text-slate-400">Chưa có ảnh xem trước PDF.</div>`;
+                }
                 return;
             }
 
             if (this.previewPageIdx >= pages.length) this.previewPageIdx = pages.length - 1;
             if (pageInd) pageInd.textContent = `${this.previewPageIdx + 1} / ${pages.length}`;
+
+            const cur = pages[this.previewPageIdx];
             if (previewBox) {
-                previewBox.innerHTML = `<img src="${pages[this.previewPageIdx]}" class="max-w-full h-auto rounded-lg shadow-sm bg-white">`;
+                // Khung trang A4 (tỷ lệ 1 / 1.414) căn giữa bằng margin auto, không bị flex-center cắt mép
+                previewBox.innerHTML = `
+                    <div class="mx-auto w-full max-w-[680px] bg-white shadow-md rounded-lg border border-slate-200 overflow-hidden" style="aspect-ratio: 210 / 297;">
+                        <img src="${cur.dataUrl}" alt="Trang ${this.previewPageIdx + 1}" class="w-full h-full object-contain bg-white block">
+                    </div>
+                `;
+                previewBox.scrollTop = 0;
             }
         }
 
@@ -318,7 +370,7 @@
             });
         }
 
-        async _renderPdfPreviews(dataUrl) {
+        async _renderAllPdfPages(dataUrl, onProgress) {
             if (!window.pdfjsLib) return [];
             const base64 = String(dataUrl).split(',')[1] || '';
             const binary = atob(base64);
@@ -326,18 +378,36 @@
             for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
             const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
-            const maxPreview = Math.min(pdf.numPages, 6);
-            const previews = [];
-            for (let p = 1; p <= maxPreview; p++) {
+            const totalPages = pdf.numPages;
+            const pages = [];
+
+            for (let p = 1; p <= totalPages; p++) {
+                if (typeof onProgress === 'function') onProgress(p, totalPages);
+
                 const page = await pdf.getPage(p);
-                const viewport = page.getViewport({ scale: 1.15 });
+                const rawViewport = page.getViewport({ scale: 1 });
+                const scale = A4_PREVIEW_WIDTH / Math.max(1, rawViewport.width);
+                const viewport = page.getViewport({ scale });
+
                 const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                previews.push(canvas.toDataURL('image/jpeg', 0.8));
+                canvas.width = Math.round(viewport.width);
+                canvas.height = Math.round(viewport.height);
+
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                await page.render({ canvasContext: ctx, viewport }).promise;
+
+                pages.push({
+                    page: p,
+                    width: canvas.width,
+                    height: canvas.height,
+                    dataUrl: canvas.toDataURL('image/jpeg', 0.85)
+                });
             }
-            return previews;
+
+            return pages;
         }
 
         _esc(v) {
