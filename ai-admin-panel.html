@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduExam AI Module - Standalone Test</title>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; background: #0f172a; color: #e2e8f0; }
+    .bar, .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .grid2 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+    button.secondary { background: #334155; }
+    input, textarea, select { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px; margin-top: 6px; }
+    pre { white-space: pre-wrap; background: #020617; padding: 12px; border-radius: 8px; overflow: auto; max-height: 440px; }
+    .hidden { display: none; }
+    .meta { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+    @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h2>EduExam AI Admin Module (Standalone)</h2>
+
+  <div class="bar">
+    <div class="grid2">
+      <div>
+        <label>Gemini API Key (lưu tạm trong sessionStorage)</label>
+        <input id="apiKey" type="password" placeholder="AIza..." />
+      </div>
+      <div>
+        <label>Model</label>
+        <select id="modelSelect">
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
+      </div>
+      <div>
+        <button id="checkModels" class="secondary" type="button">Kiểm tra model</button>
+      </div>
+    </div>
+    <div id="activeModelInfo" class="meta">Model đang dùng: gemini-3.5-flash-lite</div>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="t1" type="button">1. Tạo đề từ PDF/Word</button>
+    <button class="secondary" data-tab="t2" type="button">2. Tạo câu hỏi theo độ khó</button>
+    <button class="secondary" data-tab="t3" type="button">3. Phân tích kết quả</button>
+    <button class="secondary" data-tab="t4" type="button">4. Chấm tự luận</button>
+    <button class="secondary" data-tab="t5" type="button">5. Phát hiện bất thường</button>
+  </div>
+
+  <section id="t1" class="card">
+    <label>Tệp đề/tài liệu (.pdf, .docx, .txt)</label>
+    <input id="fileInput" type="file" accept=".pdf,.docx,.txt" />
+    <label>Môn học</label>
+    <input id="t1Subject" value="Toán" placeholder="Môn học" />
+    <label>Số câu dự kiến</label>
+    <input id="t1Count" type="number" value="8" min="1" max="40" />
+    <br /><br />
+    <button id="runT1" type="button">Tạo đề thi</button>
+  </section>
+
+  <section id="t2" class="card hidden">
+    <label>Môn</label>
+    <input id="t2Subject" value="Vật lý" placeholder="Môn" />
+    <label>Chương</label>
+    <input id="t2Chapter" value="Dao động cơ" placeholder="Chương" />
+    <label>Chủ đề</label>
+    <input id="t2Topic" value="Con lắc lò xo" placeholder="Chủ đề" />
+    <br /><br />
+    <button id="runT2" type="button">Sinh câu hỏi</button>
+  </section>
+
+  <section id="t3" class="card hidden">
+    <label>Dữ liệu bài làm (JSON)</label>
+    <textarea id="t3Data" rows="5">[{"name":"An","score":9.5,"wrong":[4]},{"name":"Bình","score":5.0,"wrong":[2,4,7,8]},{"name":"Chi","score":6.0,"wrong":[4,7]}]</textarea>
+    <br /><br />
+    <button id="runT3" type="button">Phân tích lớp</button>
+  </section>
+
+  <section id="t4" class="card hidden">
+    <label>Câu hỏi tự luận</label>
+    <textarea id="t4Q" rows="2">Trình bày định luật bảo toàn động lượng và điều kiện áp dụng.</textarea>
+    <label>Bài làm học sinh</label>
+    <textarea id="t4Ans" rows="3">Tổng động lượng của hệ cô lập được bảo toàn khi không có ngoại lực hoặc tổng ngoại lực bằng 0.</textarea>
+    <br /><br />
+    <button id="runT4" type="button">Chấm bài</button>
+  </section>
+
+  <section id="t5" class="card hidden">
+    <label>Log phiên thi (JSON)</label>
+    <textarea id="t5Data" rows="5">[{"studentId":"S01","name":"Minh","tabSwitches":14,"durationSec":95,"expectedSec":900,"ipChanges":2}]</textarea>
+    <br /><br />
+    <button id="runT5" type="button">Kiểm tra bất thường</button>
+  </section>
+
+  <div class="card">
+    <strong>Kết quả</strong>
+    <pre id="out">Sẵn sàng...</pre>
+  </div>
+
+  <script src="./gemini-admin-ai.js"></script>
+  <script>
+    const KEY_STORAGE = "EDUEXAM_GEMINI_KEY";
+    const apiKeyInput = document.getElementById("apiKey");
+    const modelSelect = document.getElementById("modelSelect");
+    const activeModelInfo = document.getElementById("activeModelInfo");
+    const out = document.getElementById("out");
+
+    apiKeyInput.value = sessionStorage.getItem(KEY_STORAGE) || "";
+    apiKeyInput.addEventListener("input", () => {
+      sessionStorage.setItem(KEY_STORAGE, apiKeyInput.value.trim());
+    });
+
+    const getClient = () => new window.EduExamAI.GeminiAdminAI({
+      apiKey: apiKeyInput.value,
+      model: modelSelect.value,
+    });
+
+    const show = (v) => {
+      out.textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2);
+    };
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("section.card").forEach((s) => s.classList.add("hidden"));
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.add("secondary"));
+        document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        btn.classList.remove("secondary");
+      });
+    });
+
+    document.getElementById("checkModels").onclick = async () => {
+      show("Đang kiểm tra danh sách model...");
+      try {
+        const client = getClient();
+        const models = await client.listModels();
+        const current = new Set([...modelSelect.options].map((o) => o.value));
+        models.forEach((m) => {
+          if (!current.has(m)) {
+            const opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m;
+            modelSelect.appendChild(opt);
+          }
+        });
+        show(models);
+      } catch (e) {
+        show("Lỗi: " + e.message);
+      }
+    };
+
+    const run = async (fn) => {
+      show("Đang xử lý (có thể tự thử lại/đổi model nếu máy chủ quá tải)...");
+      try {
+        const client = getClient();
+        const result = await fn(client);
+        activeModelInfo.textContent = `Model đang dùng: ${client.model}`;
+        show(result);
+      } catch (e) {
+        show("Lỗi: " + e.message);
+      }
+    };
+
+    document.getElementById("runT1").onclick = () => run((c) => {
+      const f = document.getElementById("fileInput").files[0];
+      if (!f) throw new Error("Chọn file PDF/Word/TXT trước.");
+      return c.generateExamFromFile(f, {
+        subject: document.getElementById("t1Subject").value,
+        questionCount: Number(document.getElementById("t1Count").value) || 8,
+      });
+    });
+
+    document.getElementById("runT2").onclick = () => run((c) => c.generateQuestionsByDifficulty({
+      subject: document.getElementById("t2Subject").value,
+      chapter: document.getElementById("t2Chapter").value,
+      topic: document.getElementById("t2Topic").value,
+    }));
+
+    document.getElementById("runT3").onclick = () => run((c) => c.analyzeResults({
+      examTitle: "Kiểm tra giữa kỳ",
+      submissions: JSON.parse(document.getElementById("t3Data").value),
+    }));
+
+    document.getElementById("runT4").onclick = () => run((c) => c.gradeEssay({
+      question: document.getElementById("t4Q").value,
+      referenceAnswer: "Định nghĩa + điều kiện hệ cô lập.",
+      studentAnswer: document.getElementById("t4Ans").value,
+    }));
+
+    document.getElementById("runT5").onclick = () => run((c) => c.detectAnomalies(
+      JSON.parse(document.getElementById("t5Data").value)
+    ));
+  </script>
+</body>
+</html>

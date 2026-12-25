@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -45,21 +46,47 @@
     </script>
 
     <style>
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .fade-in { animation: fadeIn 0.22s ease-in-out; }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.22s ease-in-out;
+        }
+
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
     </style>
 </head>
+
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
     <!-- Màn hình Đăng nhập Admin -->
-    <div id="admin-login-screen" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="admin-login-screen"
+        class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-7 fade-in">
             <div class="flex items-center gap-3 mb-5">
                 <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
@@ -74,34 +101,43 @@
             <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tài khoản Admin</label>
-                    <input type="text" id="admin-username-input" required placeholder="Nhập tài khoản do Admin Server cấp..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
+                    <input type="text" id="admin-username-input" required
+                        placeholder="Nhập tài khoản do Admin Server cấp..."
+                        class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mật khẩu</label>
-                    <input type="password" id="admin-password-input" required placeholder="Nhập mật khẩu..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
+                    <input type="password" id="admin-password-input" required placeholder="Nhập mật khẩu..."
+                        class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                 </div>
 
                 <div class="flex justify-end">
-                    <button type="button" onclick="openForgotPasswordModal()" class="text-xs font-semibold text-indigo-600 hover:underline">
+                    <button type="button" onclick="openForgotPasswordModal()"
+                        class="text-xs font-semibold text-indigo-600 hover:underline">
                         Quên mật khẩu?
                     </button>
                 </div>
 
-                <p id="admin-login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                <p id="admin-login-error"
+                    class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                </p>
 
-                <button type="submit" id="admin-login-submit-btn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
+                <button type="submit" id="admin-login-submit-btn"
+                    class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
                     Đăng nhập trang Admin
                 </button>
             </form>
 
             <div class="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-500">
-                <span>Chỉ tài khoản Admin được cấp từ Admin Server mới có thể đăng nhập (mỗi tài khoản chỉ đăng nhập được trên 1 thiết bị tại một thời điểm).</span>
+                <span>Chỉ tài khoản Admin được cấp từ Admin Server mới có thể đăng nhập (mỗi tài khoản chỉ đăng nhập
+                    được trên 1 thiết bị tại một thời điểm).</span>
             </div>
         </div>
     </div>
 
     <!-- Modal Quên mật khẩu & Đổi mật khẩu Admin -->
-    <div id="admin-password-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="admin-password-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 fade-in">
             <div class="flex items-center justify-between mb-4">
                 <h3 id="pwd-modal-title" class="text-lg font-bold text-slate-900">Đổi mật khẩu Admin</h3>
@@ -113,13 +149,16 @@
             <form id="change-pwd-form" onsubmit="handleChangeAdminPassword(event)" class="space-y-3.5">
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mật khẩu hiện tại</label>
-                    <input type="password" id="current-admin-pwd-input" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
+                    <input type="password" id="current-admin-pwd-input" required
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mật khẩu mới</label>
-                    <input type="password" id="new-admin-pwd-input" required minlength="4" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
+                    <input type="password" id="new-admin-pwd-input" required minlength="4"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">
+                <button type="submit"
+                    class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">
                     Cập nhật mật khẩu
                 </button>
             </form>
@@ -127,21 +166,29 @@
             <form id="forgot-pwd-form" onsubmit="handleResetForgotAdminPassword(event)" class="hidden space-y-3.5">
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tài khoản Admin</label>
-                    <input type="text" id="forgot-admin-user-input" required placeholder="Nhập tài khoản..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
+                    <input type="text" id="forgot-admin-user-input" required placeholder="Nhập tài khoản..."
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">ID Private của tài khoản</label>
-                    <input type="text" id="forgot-admin-pid-input" required placeholder="VD: ADM-XXXXXX" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-mono uppercase">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">ID Private của tài
+                        khoản</label>
+                    <input type="text" id="forgot-admin-pid-input" required placeholder="VD: ADM-XXXXXX"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-mono uppercase">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mã PIN khôi phục (do Server cấp)</label>
-                    <input type="text" id="forgot-admin-pin-input" required placeholder="VD: 9999" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-mono">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mã PIN khôi phục (do Server
+                        cấp)</label>
+                    <input type="text" id="forgot-admin-pin-input" required placeholder="VD: 9999"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-mono">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mật khẩu mới</label>
-                    <input type="password" id="forgot-admin-new-pwd-input" required minlength="4" placeholder="Nhập mật khẩu mới..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
+                    <input type="password" id="forgot-admin-new-pwd-input" required minlength="4"
+                        placeholder="Nhập mật khẩu mới..."
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+                <button type="submit"
+                    class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
                     Khôi phục & Đặt mật khẩu mới
                 </button>
             </form>
@@ -149,7 +196,8 @@
     </div>
 
     <!-- Modal Chỉnh sửa Khóa & Lịch mở đề cho đề đã xuất bản -->
-    <div id="exam-schedule-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="exam-schedule-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 fade-in space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -162,60 +210,76 @@
             </div>
 
             <div class="space-y-3.5">
-                <label class="flex items-center justify-between p-3.5 rounded-xl border border-rose-200 bg-rose-50/50 cursor-pointer">
+                <label
+                    class="flex items-center justify-between p-3.5 rounded-xl border border-rose-200 bg-rose-50/50 cursor-pointer">
                     <div>
                         <div class="text-sm font-bold text-rose-900">Khóa đề thủ công ngay lập tức</div>
-                        <div class="text-xs text-rose-700">Khi bật khóa, học sinh không thể bắt đầu làm đề dù đang trong khung giờ mở.</div>
+                        <div class="text-xs text-rose-700">Khi bật khóa, học sinh không thể bắt đầu làm đề dù đang trong
+                            khung giờ mở.</div>
                     </div>
                     <input type="checkbox" id="modal-exam-locked" class="w-4 h-4 accent-rose-600 rounded">
                 </label>
 
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Chế độ thời gian mở đề</label>
-                    <select id="modal-schedule-mode" onchange="toggleScheduleInputs('modal')" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800">
+                    <select id="modal-schedule-mode" onchange="toggleScheduleInputs('modal')"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800">
                         <option value="always">Mở tự do (không giới hạn thời gian)</option>
-                        <option value="duration">1. Mở trong thời gian bao nhiêu (phút tính từ thời điểm kích hoạt)</option>
+                        <option value="duration">1. Mở trong thời gian bao nhiêu (phút tính từ thời điểm kích hoạt)
+                        </option>
                         <option value="window">2. Mở từ thời điểm nào đến thời điểm nào</option>
                     </select>
                 </div>
 
-                <div id="modal-duration-box" class="hidden p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                <div id="modal-duration-box"
+                    class="hidden p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
                     <label class="block text-xs font-bold text-amber-950">Thời lượng mở đề (phút)</label>
-                    <input type="number" id="modal-duration-minutes" min="1" max="10080" value="60" class="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-900">
+                    <input type="number" id="modal-duration-minutes" min="1" max="10080" value="60"
+                        class="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-900">
                     <label class="flex items-center gap-2 text-xs font-medium text-amber-900 cursor-pointer">
                         <input type="checkbox" id="modal-reset-start-now" checked class="accent-amber-600 rounded">
                         <span>Bắt đầu tính thời gian mở từ ngay bây giờ khi lưu</span>
                     </label>
                 </div>
 
-                <div id="modal-window-box" class="hidden p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div id="modal-window-box"
+                    class="hidden p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-indigo-950 mb-1">Mở từ thời điểm</label>
-                        <input type="datetime-local" id="modal-open-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                        <input type="datetime-local" id="modal-open-at"
+                            class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-indigo-950 mb-1">Đến thời điểm</label>
-                        <input type="datetime-local" id="modal-close-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                        <input type="datetime-local" id="modal-close-at"
+                            class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
                     </div>
                 </div>
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                <button type="button" onclick="closeExamScheduleModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-                <button type="button" onclick="saveExamScheduleModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">Lưu cài đặt</button>
+                <button type="button" onclick="closeExamScheduleModal()"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                <button type="button" onclick="saveExamScheduleModal()"
+                    class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">Lưu
+                    cài đặt</button>
             </div>
         </div>
     </div>
 
     <!-- Modal Chỉnh sửa Đề đã xuất bản & Nạp file Đáp án Word (.docx) / Hình ảnh -->
-    <div id="edit-published-exam-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 fade-in overflow-hidden">
+    <div id="edit-published-exam-modal"
+        class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div
+            class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 fade-in overflow-hidden">
             <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900">Chỉnh sửa Đề & Cập nhật Đáp án từ File Word / Ảnh</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Sửa thông tin câu hỏi, thêm câu Đúng/Sai hoặc trả lời ngắn, hoặc tải file <strong>.docx</strong> / <strong>ảnh</strong> để tự cập nhật đáp án thật.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Sửa thông tin câu hỏi, thêm câu Đúng/Sai hoặc trả lời ngắn,
+                        hoặc tải file <strong>.docx</strong> / <strong>ảnh</strong> để tự cập nhật đáp án thật.</p>
                 </div>
-                <button type="button" onclick="closeEditPublishedExamModal()" class="text-slate-400 hover:text-slate-700">
+                <button type="button" onclick="closeEditPublishedExamModal()"
+                    class="text-slate-400 hover:text-slate-700">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -225,11 +289,13 @@
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
                     <div class="md:col-span-8">
                         <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tên đề thi</label>
-                        <input type="text" id="edit-exam-title-input" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-900">
+                        <input type="text" id="edit-exam-title-input"
+                            class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-900">
                     </div>
                     <div class="md:col-span-4">
                         <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Thời gian (phút)</label>
-                        <input type="number" id="edit-exam-duration-input" min="1" max="300" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-900">
+                        <input type="number" id="edit-exam-duration-input" min="1" max="300"
+                            class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-900">
                     </div>
                 </div>
 
@@ -242,30 +308,45 @@
                                 <span>Nạp & Đọc file đáp án Word (.docx) hoặc Hình ảnh</span>
                             </h4>
                             <p class="text-xs text-indigo-800/80 mt-0.5">
-                                Đọc linh hoạt nhiều kiểu: <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">Câu 1: A</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">1. B 2. C</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">Câu 3: a) Đúng, b) Sai</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">Câu 4: 12,5</code>
+                                Đọc linh hoạt nhiều kiểu: <code
+                                    class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">Câu 1: A</code>,
+                                <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">1. B 2. C</code>,
+                                <code
+                                    class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">Câu 3: a) Đúng, b) Sai</code>,
+                                <code class="bg-white px-1.5 py-0.5 rounded border border-indigo-200">Câu 4: 12,5</code>
                             </p>
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
-                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1.5">
+                            <label
+                                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1.5">
                                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                                 <span>Chọn file Word (.docx)</span>
-                                <input type="file" id="word-answer-file-input" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" onchange="handleWordAnswerFileUpload(event, 'modal')">
+                                <input type="file" id="word-answer-file-input"
+                                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                    class="hidden" onchange="handleWordAnswerFileUpload(event, 'modal')">
                             </label>
-                            <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1.5">
+                            <label
+                                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1.5">
                                 <i data-lucide="image" class="w-3.5 h-3.5"></i>
                                 <span>Chọn ảnh đáp án</span>
-                                <input type="file" id="image-answer-file-input-modal" accept="image/png,image/jpeg,image/webp" multiple class="hidden" onchange="handleImageAnswerFileUpload(event, 'modal')">
+                                <input type="file" id="image-answer-file-input-modal"
+                                    accept="image/png,image/jpeg,image/webp" multiple class="hidden"
+                                    onchange="handleImageAnswerFileUpload(event, 'modal')">
                             </label>
                         </div>
                     </div>
 
-                    <div id="word-answer-status" class="text-xs font-semibold text-indigo-900">Chưa chọn file Word hoặc ảnh nào.</div>
+                    <div id="word-answer-status" class="text-xs font-semibold text-indigo-900">Chưa chọn file Word hoặc
+                        ảnh nào.</div>
 
-                    <textarea id="word-answer-raw-text" rows="3" placeholder="Nội dung đọc từ file Word / ảnh đáp án (hoặc dán/sửa trực tiếp nhiều kiểu form đáp án tại đây)..." class="w-full bg-white border border-indigo-200 rounded-xl p-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500"></textarea>
+                    <textarea id="word-answer-raw-text" rows="3"
+                        placeholder="Nội dung đọc từ file Word / ảnh đáp án (hoặc dán/sửa trực tiếp nhiều kiểu form đáp án tại đây)..."
+                        class="w-full bg-white border border-indigo-200 rounded-xl p-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500"></textarea>
 
                     <div class="flex justify-end">
-                        <button type="button" onclick="applyParsedWordAnswersToEditingExam(false, 'modal')" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold transition">
+                        <button type="button" onclick="applyParsedWordAnswersToEditingExam(false, 'modal')"
+                            class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold transition">
                             Đọc nội dung & Cập nhật đáp án thật vào đề
                         </button>
                     </div>
@@ -276,9 +357,15 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h4 class="text-sm font-bold text-slate-900">Danh sách câu hỏi & đáp án thật của đề</h4>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="addEditingQuestion('mcq')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">+ Câu 4 đáp án</button>
-                            <button type="button" onclick="addEditingQuestion('tf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">+ Câu Đúng / Sai từng ý</button>
-                            <button type="button" onclick="addEditingQuestion('short')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">+ Câu trả lời ngắn</button>
+                            <button type="button" onclick="addEditingQuestion('mcq')"
+                                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">+
+                                Câu 4 đáp án</button>
+                            <button type="button" onclick="addEditingQuestion('tf')"
+                                class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">+
+                                Câu Đúng / Sai từng ý</button>
+                            <button type="button" onclick="addEditingQuestion('short')"
+                                class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">+
+                                Câu trả lời ngắn</button>
                         </div>
                     </div>
 
@@ -287,8 +374,11 @@
             </div>
 
             <div class="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-end gap-2">
-                <button type="button" onclick="closeEditPublishedExamModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-                <button type="button" onclick="saveEditedPublishedExam()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">Lưu thay đổi đề & Đáp án</button>
+                <button type="button" onclick="closeEditPublishedExamModal()"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                <button type="button" onclick="saveEditedPublishedExam()"
+                    class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">Lưu
+                    thay đổi đề & Đáp án</button>
             </div>
         </div>
     </div>
@@ -297,45 +387,64 @@
     <div id="admin-main-content" class="hidden flex-1 flex flex-col">
         <!-- Header Admin -->
         <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div
+                class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow-sm shrink-0">
+                    <div
+                        class="w-9 h-9 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow-sm shrink-0">
                         <i data-lucide="shield-check" class="w-5 h-5"></i>
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-snug">EduExam Visual 2025</h1>
-                            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[11px] font-bold uppercase">Admin</span>
-                            <span id="header-admin-private-id-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-mono font-bold">ID: ---</span>
-                            <span id="admin-rtdb-status-badge" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Realtime</span>
+                            <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-snug">EduExam Visual 2025
+                            </h1>
+                            <span
+                                class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[11px] font-bold uppercase">Admin</span>
+                            <span id="header-admin-private-id-badge"
+                                class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-mono font-bold">ID:
+                                ---</span>
+                            <span id="admin-rtdb-status-badge"
+                                class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Realtime</span>
                         </div>
-                        <p class="text-xs text-slate-500 hidden xl:block truncate">Phiếu tự nhận câu 4 đáp án • Nạp đáp án Word (.docx) & Hình ảnh • Video dạy học</p>
+                        <p class="text-xs text-slate-500 hidden xl:block truncate">Phiếu tự nhận câu 4 đáp án • Nạp đáp
+                            án Word (.docx) & Hình ảnh • Video dạy học</p>
                     </div>
                 </div>
 
                 <!-- Navigation Tabs (Có thẻ Kho video dạy học riêng) -->
-                <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs sm:text-sm overflow-x-auto max-w-full">
-                    <button onclick="switchAdminTab('upload')" id="tab-btn-upload" class="px-2.5 py-1.5 rounded-lg font-semibold bg-white text-indigo-700 shadow-xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                <nav
+                    class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs sm:text-sm overflow-x-auto max-w-full">
+                    <button onclick="switchAdminTab('solutions')" id="tab-btn-solutions"
+                        class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <span>PDF Lời giải</span>
+                    </button>
+                    <button onclick="switchAdminTab('upload')" id="tab-btn-upload"
+                        class="px-2.5 py-1.5 rounded-lg font-semibold bg-white text-indigo-700 shadow-xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="file-plus-2" class="w-4 h-4"></i>
                         <span>1. Tải đề & Đáp án</span>
                     </button>
-                    <button onclick="switchAdminTab('videos')" id="tab-btn-videos" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <button onclick="switchAdminTab('videos')" id="tab-btn-videos"
+                        class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="video" class="w-4 h-4"></i>
                         <span>Thêm video</span>
                     </button>
-                    <button onclick="switchAdminTab('video-bank')" id="tab-btn-video-bank" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <button onclick="switchAdminTab('video-bank')" id="tab-btn-video-bank"
+                        class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="film" class="w-4 h-4"></i>
                         <span>Kho video (<span id="badge-videos-count">0</span>)</span>
                     </button>
-                    <button onclick="switchAdminTab('manage')" id="tab-btn-manage" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <button onclick="switchAdminTab('manage')" id="tab-btn-manage"
+                        class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="layers" class="w-4 h-4"></i>
                         <span>2. Kho đề (<span id="badge-exams-count">0</span>)</span>
                     </button>
-                    <button onclick="switchAdminTab('submissions')" id="tab-btn-submissions" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <button onclick="switchAdminTab('submissions')" id="tab-btn-submissions"
+                        class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="message-square-check" class="w-4 h-4"></i>
                         <span>3. Bài làm (<span id="badge-subs-count">0</span>)</span>
                     </button>
-                    <button onclick="switchAdminTab('students')" id="tab-btn-students" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <button onclick="switchAdminTab('students')" id="tab-btn-students"
+                        class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="user-plus" class="w-4 h-4"></i>
                         <span>4. Cấp TK HS (<span id="badge-students-count">0</span>)</span>
                     </button>
@@ -343,15 +452,18 @@
 
                 <!-- Link mở nhanh trang Học sinh + Đổi MK + Đăng xuất -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <a href="student.html" target="_blank" class="hidden sm:inline-flex text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-2 rounded-xl items-center gap-1 shadow-xs transition whitespace-nowrap">
+                    <a href="student.html" target="_blank"
+                        class="hidden sm:inline-flex text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-2 rounded-xl items-center gap-1 shadow-xs transition whitespace-nowrap">
                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                         <span>Trang HS</span>
                     </a>
-                    <button onclick="openChangePasswordModal()" title="Đổi mật khẩu Admin" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold px-2.5 py-2 rounded-xl inline-flex items-center gap-1 transition whitespace-nowrap">
+                    <button onclick="openChangePasswordModal()" title="Đổi mật khẩu Admin"
+                        class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold px-2.5 py-2 rounded-xl inline-flex items-center gap-1 transition whitespace-nowrap">
                         <i data-lucide="key" class="w-3.5 h-3.5"></i>
                         <span class="hidden lg:inline">Đổi MK</span>
                     </button>
-                    <button onclick="handleAdminLogout()" title="Đăng xuất Admin" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold px-2.5 py-2 rounded-xl inline-flex items-center gap-1 transition whitespace-nowrap">
+                    <button onclick="handleAdminLogout()" title="Đăng xuất Admin"
+                        class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold px-2.5 py-2 rounded-xl inline-flex items-center gap-1 transition whitespace-nowrap">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                         <span>Đăng xuất</span>
                     </button>
@@ -360,13 +472,17 @@
         </header>
 
         <!-- Toast Container -->
-        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+        <div id="toast-container"
+            class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+        </div>
 
         <!-- Modal Xác nhận -->
-        <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div id="confirm-modal"
+            class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 fade-in">
                 <div class="flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <div
+                        class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                         <i data-lucide="alert-triangle" class="w-5 h-5"></i>
                     </div>
                     <div class="flex-1">
@@ -375,31 +491,40 @@
                     </div>
                 </div>
                 <div class="mt-6 flex items-center justify-end gap-3">
-                    <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Hủy</button>
-                    <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Xác nhận</button>
+                    <button id="modal-cancel-btn"
+                        class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Hủy</button>
+                    <button id="modal-confirm-btn"
+                        class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Xác
+                        nhận</button>
                 </div>
             </div>
         </div>
 
         <!-- Main Content -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <section id="tab-solutions" class="hidden fade-in space-y-6"></section>
 
             <!-- TAB 1: TẢI FILE ĐỀ GỐC & PHIẾU TRẢ LỜI -->
             <section id="tab-upload" class="fade-in space-y-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div
+                        class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                         <div>
                             <h2 class="text-xl font-bold text-slate-900">Tạo Đề Thi Mới Từ File Gốc</h2>
                             <p class="text-sm text-slate-500 mt-1">
-                                Tự động đọc chỉ các <strong>câu trắc nghiệm 4 đáp án (A/B/C/D)</strong> lên phiếu; câu <strong>Đúng / Sai từng ý</strong> tạo ra luôn để trống, bạn tự bấm <strong>+ Thêm ý</strong> và xóa từng ý <strong>×</strong>.
+                                Tự động đọc chỉ các <strong>câu trắc nghiệm 4 đáp án (A/B/C/D)</strong> lên phiếu; câu
+                                <strong>Đúng / Sai từng ý</strong> tạo ra luôn để trống, bạn tự bấm <strong>+ Thêm
+                                    ý</strong> và xóa từng ý <strong>×</strong>.
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <button type="button" onclick="scanAllDraftPagesAndBuildMcqSheet()" id="ocr-scan-all-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                            <button type="button" onclick="scanAllDraftPagesAndBuildMcqSheet()" id="ocr-scan-all-btn"
+                                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
                                 <i data-lucide="scan-text" class="w-4 h-4"></i>
                                 <span>Đọc câu 4 đáp án lên phiếu</span>
                             </button>
-                            <button type="button" onclick="loadDemoVisualExam()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <button type="button" onclick="loadDemoVisualExam()"
+                                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
                                 <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
                                 <span>Tạo đề mẫu minh họa</span>
                             </button>
@@ -414,120 +539,176 @@
                                     <i data-lucide="folder-tree" class="w-4 h-4 text-indigo-600"></i>
                                     <span>Phân loại Đề: Lớp / Cấp • Môn học • Đề thi / Luyện tập • Mức độ</span>
                                 </h3>
-                                <p class="text-xs text-slate-600 mt-0.5">Mỗi mục có thể chọn <strong>1 hoặc nhiều lựa chọn</strong> tùy ý. Bấm vào từng ô để mở danh sách tích chọn.</p>
+                                <p class="text-xs text-slate-600 mt-0.5">Mỗi mục có thể chọn <strong>1 hoặc nhiều lựa
+                                        chọn</strong> tùy ý. Bấm vào từng ô để mở danh sách tích chọn.</p>
                             </div>
-                            <span id="draft-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Nhận biết</span>
+                            <span id="draft-category-preview"
+                                class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 •
+                                Toán • Đề thi • Nhận biết</span>
                         </div>
 
                         <!-- Mục lớn nổi bật bên cạnh phân loại lớp/môn -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                            <button type="button" id="cat-track-btn-thptqg" onclick="toggleSpecialExamTrack('draft', 'Ôn thi THPT Quốc Gia')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="cat-track-btn-thptqg"
+                                onclick="toggleSpecialExamTrack('draft', 'Ôn thi THPT Quốc Gia')"
+                                class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[11px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn</div>
+                                    <div class="text-[11px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn
+                                    </div>
                                     <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi THPT Quốc Gia</div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold">THPT / 12</span>
+                                <span
+                                    class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold">THPT
+                                    / 12</span>
                             </button>
 
-                            <button type="button" id="cat-track-btn-vao10" onclick="toggleSpecialExamTrack('draft', 'Ôn thi vào 10')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="cat-track-btn-vao10"
+                                onclick="toggleSpecialExamTrack('draft', 'Ôn thi vào 10')"
+                                class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[11px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn</div>
+                                    <div class="text-[11px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn
+                                    </div>
                                     <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi vào 10</div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">THCS / 9</span>
+                                <span
+                                    class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">THCS
+                                    / 9</span>
                             </button>
 
-                            <button type="button" id="cat-track-btn-hsa" onclick="toggleSpecialExamTrack('draft', 'Ôn thi ĐGNL - HSA')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="cat-track-btn-hsa"
+                                onclick="toggleSpecialExamTrack('draft', 'Ôn thi ĐGNL - HSA')"
+                                class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[11px] font-extrabold uppercase text-indigo-700">Mục ôn thi chuyên biệt</div>
+                                    <div class="text-[11px] font-extrabold uppercase text-indigo-700">Mục ôn thi chuyên
+                                        biệt</div>
                                     <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGNL - HSA</div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-bold">HSA</span>
+                                <span
+                                    class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-bold">HSA</span>
                             </button>
 
-                            <button type="button" id="cat-track-btn-tsa" onclick="toggleSpecialExamTrack('draft', 'Ôn thi ĐGTD – TSA')" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="cat-track-btn-tsa"
+                                onclick="toggleSpecialExamTrack('draft', 'Ôn thi ĐGTD – TSA')"
+                                class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[11px] font-extrabold uppercase text-purple-700">Mục ôn thi chuyên biệt</div>
+                                    <div class="text-[11px] font-extrabold uppercase text-purple-700">Mục ôn thi chuyên
+                                        biệt</div>
                                     <div class="text-sm font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGTD – TSA</div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-[11px] font-bold">TSA</span>
+                                <span
+                                    class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-[11px] font-bold">TSA</span>
                             </button>
                         </div>
 
                         <!-- Các bước chọn đa lựa chọn: Lớp -> Môn -> Đề thi / Luyện tập -> Mức độ -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div class="relative ms-dropdown-root" data-ms-key="draft-grade">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp & Lớp (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('draft-grade', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp &
+                                    Lớp (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('draft-grade', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-draft-grade" class="truncate">THCS — Lớp 6</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-draft-grade" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-draft-grade"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
 
                             <div class="relative ms-dropdown-root" data-ms-key="draft-subject">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">2. Chọn Môn học (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('draft-subject', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">2. Chọn Môn học
+                                    (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('draft-subject', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-draft-subject" class="truncate">Toán</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-draft-subject" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-draft-subject"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
 
                             <div id="draft-exam-mode-wrap" class="relative ms-dropdown-root" data-ms-key="draft-mode">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">3. Đề thi / Luyện tập (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('draft-mode', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">3. Đề thi /
+                                    Luyện tập (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('draft-mode', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-draft-mode" class="truncate">Đề thi</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-draft-mode" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-draft-mode"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
 
-                            <div id="draft-difficulty-wrap" class="relative ms-dropdown-root" data-ms-key="draft-difficulty">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Mức độ (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('draft-difficulty', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-900 flex items-center justify-between gap-2 text-left">
+                            <div id="draft-difficulty-wrap" class="relative ms-dropdown-root"
+                                data-ms-key="draft-difficulty">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Mức độ (1
+                                    hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('draft-difficulty', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-900 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-draft-difficulty" class="truncate">Nhận biết</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-draft-difficulty" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-draft-difficulty"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
                         </div>
 
                         <!-- Lựa chọn phụ đa lựa chọn cho HSA (Tiếng Anh / Khoa học -> Vật lý, Hóa học, Sinh học, Lịch sử, Địa lý) -->
                         <div id="draft-hsa-subchoice-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <div id="draft-hsa-elective-group-box" class="relative ms-dropdown-root" data-ms-key="draft-hsa-elective">
-                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Lựa chọn phần tự chọn HSA (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('draft-hsa-elective', event)" class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
+                            <div id="draft-hsa-elective-group-box" class="relative ms-dropdown-root"
+                                data-ms-key="draft-hsa-elective">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Lựa chọn phần
+                                    tự chọn HSA (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('draft-hsa-elective', event)"
+                                    class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-draft-hsa-elective" class="truncate">Tiếng Anh</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-indigo-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-draft-hsa-elective" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-draft-hsa-elective"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
-                            <div id="draft-hsa-science-subject-box" class="hidden relative ms-dropdown-root" data-ms-key="draft-hsa-science">
-                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Chọn môn Khoa học HSA (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('draft-hsa-science', event)" class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
+                            <div id="draft-hsa-science-subject-box" class="hidden relative ms-dropdown-root"
+                                data-ms-key="draft-hsa-science">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Chọn môn Khoa
+                                    học HSA (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('draft-hsa-science', event)"
+                                    class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-draft-hsa-science" class="truncate">Vật lý</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-indigo-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-draft-hsa-science" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-draft-hsa-science"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5">
                         <div class="md:col-span-6">
-                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tên đề thi <span class="text-rose-500">*</span></label>
-                            <input type="text" id="exam-title-input" placeholder="Ví dụ: Đề Kiểm Tra Giữa Kỳ 1 - Toán 12 (Mã đề 101)" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tên đề thi <span
+                                    class="text-rose-500">*</span></label>
+                            <input type="text" id="exam-title-input"
+                                placeholder="Ví dụ: Đề Kiểm Tra Giữa Kỳ 1 - Toán 12 (Mã đề 101)"
+                                class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                         </div>
                         <div class="md:col-span-3">
-                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Thời gian làm bài (phút)</label>
-                            <input type="number" id="exam-duration-input" value="45" min="1" max="300" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Thời gian làm bài
+                                (phút)</label>
+                            <input type="number" id="exam-duration-input" value="45" min="1" max="300"
+                                class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                         </div>
                         <div class="md:col-span-3">
-                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Số câu trắc nghiệm (4 ĐA)</label>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Số câu trắc nghiệm (4
+                                ĐA)</label>
                             <div class="flex items-center gap-2">
-                                <input type="number" id="exam-qcount-input" value="10" min="0" max="120" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-bold text-indigo-700 focus:outline-none">
-                                <button type="button" onclick="applyQuestionCount()" class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0 transition">
+                                <input type="number" id="exam-qcount-input" value="10" min="0" max="120"
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-bold text-indigo-700 focus:outline-none">
+                                <button type="button" onclick="applyQuestionCount()"
+                                    class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0 transition">
                                     Áp dụng
                                 </button>
                             </div>
@@ -541,10 +722,12 @@
                                     <i data-lucide="clock-4" class="w-4 h-4 text-indigo-600"></i>
                                     <span>Trạng thái Khóa & Lịch mở đề cho Học sinh</span>
                                 </h3>
-                                <p class="text-xs text-slate-500">Chọn mở tự do, mở trong khoảng thời lượng (phút), hoặc mở theo khung giờ cụ thể.</p>
+                                <p class="text-xs text-slate-500">Chọn mở tự do, mở trong khoảng thời lượng (phút), hoặc
+                                    mở theo khung giờ cụ thể.</p>
                             </div>
 
-                            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-bold text-rose-700 cursor-pointer">
+                            <label
+                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-bold text-rose-700 cursor-pointer">
                                 <input type="checkbox" id="draft-exam-locked" class="w-4 h-4 accent-rose-600 rounded">
                                 <span>Khóa đề ngay khi xuất bản</span>
                             </label>
@@ -552,8 +735,10 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                             <div class="md:col-span-4">
-                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Chế độ mở đề</label>
-                                <select id="draft-schedule-mode" onchange="toggleScheduleInputs('draft')" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800">
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Chế độ mở
+                                    đề</label>
+                                <select id="draft-schedule-mode" onchange="toggleScheduleInputs('draft')"
+                                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800">
                                     <option value="always">Mở tự do (không giới hạn thời gian)</option>
                                     <option value="duration">1. Mở trong thời gian bao nhiêu (phút)</option>
                                     <option value="window">2. Mở từ thời điểm nào đến thời điểm nào</option>
@@ -561,78 +746,106 @@
                             </div>
 
                             <div id="draft-duration-box" class="hidden md:col-span-8">
-                                <label class="block text-[11px] font-bold uppercase text-amber-800 mb-1">Mở trong bao nhiêu phút (tính từ lúc xuất bản)</label>
-                                <input type="number" id="draft-duration-minutes" min="1" max="10080" value="60" class="w-full sm:w-56 bg-white border border-amber-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900">
+                                <label class="block text-[11px] font-bold uppercase text-amber-800 mb-1">Mở trong bao
+                                    nhiêu phút (tính từ lúc xuất bản)</label>
+                                <input type="number" id="draft-duration-minutes" min="1" max="10080" value="60"
+                                    class="w-full sm:w-56 bg-white border border-amber-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900">
                             </div>
 
-                            <div id="draft-window-box" class="hidden md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div id="draft-window-box"
+                                class="hidden md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Mở từ thời điểm</label>
-                                    <input type="datetime-local" id="draft-open-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                                    <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Mở từ thời
+                                        điểm</label>
+                                    <input type="datetime-local" id="draft-open-at"
+                                        class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Đến thời điểm</label>
-                                    <input type="datetime-local" id="draft-close-at" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
+                                    <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Đến thời
+                                        điểm</label>
+                                    <input type="datetime-local" id="draft-close-at"
+                                        class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900">
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="mt-5">
-                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tải lên file đề gốc (PDF hoặc nhiều trang ảnh PNG/JPG) <span class="text-rose-500">*</span></label>
-                        <div id="drop-zone" onclick="document.getElementById('exam-file-input').click()" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-6 text-center cursor-pointer transition">
-                            <input type="file" id="exam-file-input" accept=".pdf,image/png,image/jpeg,image/webp" multiple class="hidden" onchange="handleExamFileUpload(event)">
-                            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tải lên file đề gốc (PDF
+                            hoặc nhiều trang ảnh PNG/JPG) <span class="text-rose-500">*</span></label>
+                        <div id="drop-zone" onclick="document.getElementById('exam-file-input').click()"
+                            class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-6 text-center cursor-pointer transition">
+                            <input type="file" id="exam-file-input" accept=".pdf,image/png,image/jpeg,image/webp"
+                                multiple class="hidden" onchange="handleExamFileUpload(event)">
+                            <div
+                                class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3">
                                 <i data-lucide="file-up" class="w-6 h-6"></i>
                             </div>
-                            <p class="text-sm font-semibold text-slate-800">Nhấn để chọn file PDF đề thi hoặc chọn thêm các ảnh trang đề (nối tiếp vào cuối)</p>
-                            <p class="text-xs text-slate-500 mt-1">Ảnh tải trước là Trang 1, ảnh tải sau nối tiếp vào cuối (Trang 2, Trang 3...); không mất ảnh cũ khi tải thêm</p>
-                            <div id="upload-progress-text" class="hidden mt-3 text-xs font-semibold text-indigo-600"></div>
+                            <p class="text-sm font-semibold text-slate-800">Nhấn để chọn file PDF đề thi hoặc chọn thêm
+                                các ảnh trang đề (nối tiếp vào cuối)</p>
+                            <p class="text-xs text-slate-500 mt-1">Ảnh tải trước là Trang 1, ảnh tải sau nối tiếp vào
+                                cuối (Trang 2, Trang 3...); không mất ảnh cũ khi tải thêm</p>
+                            <div id="upload-progress-text" class="hidden mt-3 text-xs font-semibold text-indigo-600">
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <!-- Cột trái: Xem trước trang đề + Chữ OCR -->
-                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
+                    <div
+                        class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
                                 <span>Xem trước trang đề (<span id="preview-pages-count">0</span> trang)</span>
                             </h3>
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <button type="button" onclick="deleteCurrentDraftPage()" id="delete-current-page-btn" disabled title="Xóa trang đang xem" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 disabled:pointer-events-none text-rose-700 text-xs font-bold transition inline-flex items-center gap-1">
+                                <button type="button" onclick="deleteCurrentDraftPage()" id="delete-current-page-btn"
+                                    disabled title="Xóa trang đang xem"
+                                    class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 disabled:pointer-events-none text-rose-700 text-xs font-bold transition inline-flex items-center gap-1">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                     <span>Xóa ảnh này</span>
                                 </button>
-                                <button type="button" onclick="clearUploadedDraftExam()" id="clear-uploaded-draft-btn" disabled title="Xóa toàn bộ đề đã tải" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-100 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-bold transition inline-flex items-center gap-1">
+                                <button type="button" onclick="clearUploadedDraftExam()" id="clear-uploaded-draft-btn"
+                                    disabled title="Xóa toàn bộ đề đã tải"
+                                    class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-100 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-bold transition inline-flex items-center gap-1">
                                     <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
                                     <span>Xóa đề đã tải</span>
                                 </button>
                                 <div class="flex items-center gap-1">
-                                    <button type="button" onclick="changeAdminPreviewPage(-1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
+                                    <button type="button" onclick="changeAdminPreviewPage(-1)"
+                                        class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
                                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                                     </button>
-                                    <span id="admin-page-indicator" class="text-xs font-mono font-semibold text-slate-600 px-1">0 / 0</span>
-                                    <button type="button" onclick="changeAdminPreviewPage(1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
+                                    <span id="admin-page-indicator"
+                                        class="text-xs font-mono font-semibold text-slate-600 px-1">0 / 0</span>
+                                    <button type="button" onclick="changeAdminPreviewPage(1)"
+                                        class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
                                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        <div id="admin-preview-box" class="bg-slate-100 rounded-xl border border-slate-200 min-h-[340px] max-h-[450px] overflow-auto flex items-center justify-center p-2">
-                            <p class="text-xs text-slate-400 text-center px-6">Chưa có trang đề nào. Hãy tải file PDF hoặc ảnh ở phía trên để xem trước.</p>
+                        <div id="admin-preview-box"
+                            class="bg-slate-100 rounded-xl border border-slate-200 min-h-[340px] max-h-[450px] overflow-auto flex items-center justify-center p-2">
+                            <p class="text-xs text-slate-400 text-center px-6">Chưa có trang đề nào. Hãy tải file PDF
+                                hoặc ảnh ở phía trên để xem trước.</p>
                         </div>
 
                         <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-slate-800">Chữ đọc từ đề (chỉ lọc câu 4 đáp án)</span>
-                                <button type="button" onclick="rebuildMcqSheetFromOcrText()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">
+                                <span class="text-xs font-bold text-slate-800">Chữ đọc từ đề (chỉ lọc câu 4 đáp
+                                    án)</span>
+                                <button type="button" onclick="rebuildMcqSheetFromOcrText()"
+                                    class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">
                                     Lọc lại câu 4 ĐA
                                 </button>
                             </div>
-                            <textarea id="ocr-extracted-text" rows="4" oninput="draftOcrText = this.value" placeholder="Văn bản OCR đọc từ đề thi..." class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 font-mono focus:outline-none focus:border-indigo-500"></textarea>
+                            <textarea id="ocr-extracted-text" rows="4" oninput="draftOcrText = this.value"
+                                placeholder="Văn bản OCR đọc từ đề thi..."
+                                class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-700 font-mono focus:outline-none focus:border-indigo-500"></textarea>
                         </div>
                     </div>
 
@@ -642,14 +855,21 @@
                             <div>
                                 <h3 class="font-bold text-slate-900 text-base">Phiếu trả lời & Thiết lập đáp án</h3>
                                 <p class="text-xs text-slate-500">
-                                    Tự chia đều thang điểm 10 (<span id="points-per-question-hint" class="font-bold text-indigo-600">1.00 điểm / mục</span>)
+                                    Tự chia đều thang điểm 10 (<span id="points-per-question-hint"
+                                        class="font-bold text-indigo-600">1.00 điểm / mục</span>)
                                 </p>
                             </div>
 
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <button type="button" onclick="addDraftQuestion('mcq')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">+ 4 Đáp án</button>
-                                <button type="button" onclick="addDraftQuestion('tf')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition">+ Đúng / Sai từng ý</button>
-                                <button type="button" onclick="addDraftQuestion('short')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">+ Trả lời ngắn</button>
+                                <button type="button" onclick="addDraftQuestion('mcq')"
+                                    class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">+
+                                    4 Đáp án</button>
+                                <button type="button" onclick="addDraftQuestion('tf')"
+                                    class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition">+
+                                    Đúng / Sai từng ý</button>
+                                <button type="button" onclick="addDraftQuestion('short')"
+                                    class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">+
+                                    Trả lời ngắn</button>
                             </div>
                         </div>
 
@@ -657,35 +877,53 @@
                         <div class="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/45 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <h4 class="text-xs font-extrabold uppercase text-indigo-950 flex items-center gap-1.5">
+                                    <h4
+                                        class="text-xs font-extrabold uppercase text-indigo-950 flex items-center gap-1.5">
                                         <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600"></i>
                                         <span>Nạp file đáp án Word (.docx) / Hình ảnh (Đọc nhiều kiểu form)</span>
                                     </h4>
                                     <p class="text-[11px] text-indigo-900/80 mt-0.5">
-                                        Hỗ trợ: <code class="bg-white px-1 rounded border border-indigo-200">Câu 1: A</code>, <code class="bg-white px-1 rounded border border-indigo-200">1. B 2. C</code>, <code class="bg-white px-1 rounded border border-indigo-200">Câu 3: a) Đúng, b) Sai</code>, <code class="bg-white px-1 rounded border border-indigo-200">Câu 4: 12,5</code> hoặc từng dòng <code class="bg-white px-1 rounded border border-indigo-200">1A</code>.
+                                        Hỗ trợ: <code
+                                            class="bg-white px-1 rounded border border-indigo-200">Câu 1: A</code>,
+                                        <code class="bg-white px-1 rounded border border-indigo-200">1. B 2. C</code>,
+                                        <code
+                                            class="bg-white px-1 rounded border border-indigo-200">Câu 3: a) Đúng, b) Sai</code>,
+                                        <code class="bg-white px-1 rounded border border-indigo-200">Câu 4: 12,5</code>
+                                        hoặc từng dòng <code
+                                            class="bg-white px-1 rounded border border-indigo-200">1A</code>.
                                     </p>
                                 </div>
 
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <label class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1">
+                                    <label
+                                        class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1">
                                         <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                         <span>File Word (.docx)</span>
-                                        <input type="file" id="draft-word-answer-file-input" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" onchange="handleWordAnswerFileUpload(event, 'draft')">
+                                        <input type="file" id="draft-word-answer-file-input"
+                                            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                            class="hidden" onchange="handleWordAnswerFileUpload(event, 'draft')">
                                     </label>
-                                    <label class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1">
+                                    <label
+                                        class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs transition inline-flex items-center gap-1">
                                         <i data-lucide="image" class="w-3.5 h-3.5"></i>
                                         <span>Ảnh đáp án</span>
-                                        <input type="file" id="draft-image-answer-file-input" accept="image/png,image/jpeg,image/webp" multiple class="hidden" onchange="handleImageAnswerFileUpload(event, 'draft')">
+                                        <input type="file" id="draft-image-answer-file-input"
+                                            accept="image/png,image/jpeg,image/webp" multiple class="hidden"
+                                            onchange="handleImageAnswerFileUpload(event, 'draft')">
                                     </label>
                                 </div>
                             </div>
 
-                            <div id="draft-answer-import-status" class="text-[11px] font-semibold text-indigo-900">Chưa nạp file Word (.docx) hoặc ảnh đáp án nào.</div>
+                            <div id="draft-answer-import-status" class="text-[11px] font-semibold text-indigo-900">Chưa
+                                nạp file Word (.docx) hoặc ảnh đáp án nào.</div>
 
-                            <textarea id="draft-answer-raw-text" rows="2" placeholder="Dán hoặc chỉnh sửa nhanh đáp án theo nhiều kiểu form bất kỳ rồi bấm 'Áp dụng đáp án lên phiếu'..." class="w-full bg-white border border-indigo-200 rounded-xl p-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500"></textarea>
+                            <textarea id="draft-answer-raw-text" rows="2"
+                                placeholder="Dán hoặc chỉnh sửa nhanh đáp án theo nhiều kiểu form bất kỳ rồi bấm 'Áp dụng đáp án lên phiếu'..."
+                                class="w-full bg-white border border-indigo-200 rounded-xl p-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500"></textarea>
 
                             <div class="flex justify-end">
-                                <button type="button" onclick="applyParsedWordAnswersToEditingExam(false, 'draft')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold transition">
+                                <button type="button" onclick="applyParsedWordAnswersToEditingExam(false, 'draft')"
+                                    class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold transition">
                                     Áp dụng đáp án lên phiếu
                                 </button>
                             </div>
@@ -694,7 +932,8 @@
                         <div id="admin-answer-key-list" class="space-y-2.5 max-h-[560px] overflow-y-auto pr-1"></div>
 
                         <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-                            <button type="button" onclick="saveAndPublishExam()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
+                            <button type="button" onclick="saveAndPublishExam()"
+                                class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
                                 <i data-lucide="save" class="w-4 h-4"></i>
                                 <span>Lưu & Xuất bản cho Học sinh</span>
                             </button>
@@ -706,14 +945,18 @@
             <!-- TAB THÊM VIDEO DẠY HỌC (CHIA CÁC CẤP NHƯ THÊM ĐỀ THI - ĐA LỰA CHỌN) -->
             <section id="tab-videos" class="hidden fade-in space-y-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div
+                        class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                         <div>
                             <h2 class="text-xl font-bold text-slate-900">Thêm Video Dạy Học</h2>
                             <p class="text-sm text-slate-500 mt-1">
-                                Chia Cấp/Lớp • Môn học • Đề thi / Luyện tập • Mức độ giống hệt thêm đề thi, mỗi mục chọn <strong>1 hoặc nhiều lựa chọn</strong> tùy ý. Chỉ hỗ trợ dán link video (YouTube hoặc link video trực tiếp).
+                                Chia Cấp/Lớp • Môn học • Đề thi / Luyện tập • Mức độ giống hệt thêm đề thi, mỗi mục chọn
+                                <strong>1 hoặc nhiều lựa chọn</strong> tùy ý. Chỉ hỗ trợ dán link video (YouTube hoặc
+                                link video trực tiếp).
                             </p>
                         </div>
-                        <button type="button" onclick="switchAdminTab('video-bank')" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+                        <button type="button" onclick="switchAdminTab('video-bank')"
+                            class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
                             <i data-lucide="film" class="w-4 h-4"></i>
                             <span>Mở Kho video dạy học (<span id="btn-inline-video-bank-count">0</span>)</span>
                         </button>
@@ -727,118 +970,170 @@
                                     <i data-lucide="folder-tree" class="w-4 h-4 text-indigo-600"></i>
                                     <span>Phân loại Video: Cấp / Lớp • Môn học • Đề thi / Luyện tập • Mức độ</span>
                                 </h3>
-                                <p class="text-xs text-slate-600 mt-0.5">Bấm chọn nhanh cấp/mục ôn thi lớn hoặc mở từng ô để tích chọn 1 hoặc nhiều lựa chọn.</p>
+                                <p class="text-xs text-slate-600 mt-0.5">Bấm chọn nhanh cấp/mục ôn thi lớn hoặc mở từng
+                                    ô để tích chọn 1 hoặc nhiều lựa chọn.</p>
                             </div>
-                            <span id="video-category-preview" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 • Toán • Đề thi • Nhận biết</span>
+                            <span id="video-category-preview"
+                                class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">THCS • Lớp 6 •
+                                Toán • Đề thi • Nhận biết</span>
                         </div>
 
                         <!-- Thẻ chọn nhanh các Cấp & Mục ôn thi lớn -->
                         <div class="grid grid-cols-2 lg:grid-cols-6 gap-2.5">
-                            <button type="button" id="vid-level-btn-thcs" onclick="toggleVideoLevelGroup('THCS')" class="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/80 text-left transition flex items-center justify-between gap-2 shadow-xs">
+                            <button type="button" id="vid-level-btn-thcs" onclick="toggleVideoLevelGroup('THCS')"
+                                class="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/80 text-left transition flex items-center justify-between gap-2 shadow-xs">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-indigo-700">Cấp học</div>
                                     <div class="text-xs font-extrabold text-slate-900 mt-0.5">THCS (Lớp 6 - 9)</div>
                                 </div>
-                                <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">6 - 9</span>
+                                <span
+                                    class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">6
+                                    - 9</span>
                             </button>
 
-                            <button type="button" id="vid-level-btn-thpt" onclick="toggleVideoLevelGroup('THPT')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="vid-level-btn-thpt" onclick="toggleVideoLevelGroup('THPT')"
+                                class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-indigo-700">Cấp học</div>
                                     <div class="text-xs font-extrabold text-slate-900 mt-0.5">THPT (Lớp 10 - 12)</div>
                                 </div>
-                                <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">10 - 12</span>
+                                <span
+                                    class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">10
+                                    - 12</span>
                             </button>
 
-                            <button type="button" id="vid-track-btn-vao10" onclick="toggleSpecialExamTrack('video', 'Ôn thi vào 10')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="vid-track-btn-vao10"
+                                onclick="toggleSpecialExamTrack('video', 'Ôn thi vào 10')"
+                                class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[10px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn</div>
+                                    <div class="text-[10px] font-extrabold uppercase text-emerald-700">Mục ôn thi lớn
+                                    </div>
                                     <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi vào 10</div>
                                 </div>
-                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">THCS / 9</span>
+                                <span
+                                    class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">THCS
+                                    / 9</span>
                             </button>
 
-                            <button type="button" id="vid-track-btn-thptqg" onclick="toggleSpecialExamTrack('video', 'Ôn thi THPT Quốc Gia')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="vid-track-btn-thptqg"
+                                onclick="toggleSpecialExamTrack('video', 'Ôn thi THPT Quốc Gia')"
+                                class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[10px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn</div>
+                                    <div class="text-[10px] font-extrabold uppercase text-amber-700">Mục ôn thi lớn
+                                    </div>
                                     <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi THPT QG</div>
                                 </div>
-                                <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">THPT / 12</span>
+                                <span
+                                    class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">THPT
+                                    / 12</span>
                             </button>
 
-                            <button type="button" id="vid-track-btn-hsa" onclick="toggleSpecialExamTrack('video', 'Ôn thi ĐGNL - HSA')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="vid-track-btn-hsa"
+                                onclick="toggleSpecialExamTrack('video', 'Ôn thi ĐGNL - HSA')"
+                                class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-indigo-700">Chuyên biệt</div>
                                     <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGNL - HSA</div>
                                 </div>
-                                <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">HSA</span>
+                                <span
+                                    class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">HSA</span>
                             </button>
 
-                            <button type="button" id="vid-track-btn-tsa" onclick="toggleSpecialExamTrack('video', 'Ôn thi ĐGTD – TSA')" class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2">
+                            <button type="button" id="vid-track-btn-tsa"
+                                onclick="toggleSpecialExamTrack('video', 'Ôn thi ĐGTD – TSA')"
+                                class="p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-purple-400 text-left transition flex items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase text-purple-700">Chuyên biệt</div>
                                     <div class="text-xs font-extrabold text-slate-900 mt-0.5">Ôn thi ĐGTD – TSA</div>
                                 </div>
-                                <span class="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-bold">TSA</span>
+                                <span
+                                    class="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-bold">TSA</span>
                             </button>
                         </div>
 
                         <!-- Các bước chọn đa lựa chọn: Cấp & Lớp -> Môn -> Đề thi / Luyện tập -> Mức độ -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div class="relative ms-dropdown-root" data-ms-key="video-grade">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp & Lớp (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('video-grade', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">1. Chọn Cấp &
+                                    Lớp (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('video-grade', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-video-grade" class="truncate">THCS — Lớp 6</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-video-grade" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-video-grade"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
 
                             <div class="relative ms-dropdown-root" data-ms-key="video-subject">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">2. Chọn Môn học (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('video-subject', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">2. Chọn Môn học
+                                    (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('video-subject', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-video-subject" class="truncate">Toán</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-video-subject" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-video-subject"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
 
                             <div id="video-exam-mode-wrap" class="relative ms-dropdown-root" data-ms-key="video-mode">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">3. Đề thi / Luyện tập (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('video-mode', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">3. Đề thi /
+                                    Luyện tập (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('video-mode', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-video-mode" class="truncate">Đề thi</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-video-mode" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-video-mode"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
 
-                            <div id="video-difficulty-wrap" class="relative ms-dropdown-root" data-ms-key="video-difficulty">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Mức độ (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('video-difficulty', event)" class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-900 flex items-center justify-between gap-2 text-left">
+                            <div id="video-difficulty-wrap" class="relative ms-dropdown-root"
+                                data-ms-key="video-difficulty">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">4. Mức độ (1
+                                    hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('video-difficulty', event)"
+                                    class="w-full bg-white border border-slate-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-900 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-video-difficulty" class="truncate">Nhận biết</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-video-difficulty" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-video-difficulty"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
                         </div>
 
                         <!-- Lựa chọn phụ đa lựa chọn cho HSA (Tiếng Anh / Khoa học -> Vật lý, Hóa học, Sinh học, Lịch sử, Địa lý) -->
                         <div id="video-hsa-subchoice-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <div id="video-hsa-elective-group-box" class="relative ms-dropdown-root" data-ms-key="video-hsa-elective">
-                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Lựa chọn phần tự chọn HSA (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('video-hsa-elective', event)" class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
+                            <div id="video-hsa-elective-group-box" class="relative ms-dropdown-root"
+                                data-ms-key="video-hsa-elective">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Lựa chọn phần
+                                    tự chọn HSA (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('video-hsa-elective', event)"
+                                    class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-video-hsa-elective" class="truncate">Tiếng Anh</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-indigo-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-video-hsa-elective" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-video-hsa-elective"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
-                            <div id="video-hsa-science-subject-box" class="hidden relative ms-dropdown-root" data-ms-key="video-hsa-science">
-                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Chọn môn Khoa học HSA (1 hoặc nhiều)</label>
-                                <button type="button" onclick="toggleMultiSelectMenu('video-hsa-science', event)" class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
+                            <div id="video-hsa-science-subject-box" class="hidden relative ms-dropdown-root"
+                                data-ms-key="video-hsa-science">
+                                <label class="block text-[11px] font-bold uppercase text-indigo-800 mb-1">Chọn môn Khoa
+                                    học HSA (1 hoặc nhiều)</label>
+                                <button type="button" onclick="toggleMultiSelectMenu('video-hsa-science', event)"
+                                    class="w-full bg-white border border-indigo-300 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs font-bold text-indigo-950 flex items-center justify-between gap-2 text-left">
                                     <span id="ms-trigger-label-video-hsa-science" class="truncate">Vật lý</span>
                                     <i data-lucide="chevron-down" class="w-4 h-4 text-indigo-500 shrink-0"></i>
                                 </button>
-                                <div id="ms-menu-video-hsa-science" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1"></div>
+                                <div id="ms-menu-video-hsa-science"
+                                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-64 overflow-y-auto p-1.5 space-y-1">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -847,25 +1142,36 @@
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5 items-start">
                         <div class="lg:col-span-7 space-y-4">
                             <div>
-                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tên bài giảng / Video <span class="text-rose-500">*</span></label>
-                                <input type="text" id="video-title-input" placeholder="Ví dụ: Chữa chi tiết Đề Giữa Kỳ 1 Toán 12 - Phần Hàm số" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tên bài giảng /
+                                    Video <span class="text-rose-500">*</span></label>
+                                <input type="text" id="video-title-input"
+                                    placeholder="Ví dụ: Chữa chi tiết Đề Giữa Kỳ 1 Toán 12 - Phần Hàm số"
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Link video (YouTube hoặc link video trực tiếp) <span class="text-rose-500">*</span></label>
-                                <input type="text" id="video-url-input" oninput="handleVideoUrlOrFilePreview()" placeholder="https://www.youtube.com/watch?v=... hoặc https://.../bai-giang.mp4" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Link video
+                                    (YouTube hoặc link video trực tiếp) <span class="text-rose-500">*</span></label>
+                                <input type="text" id="video-url-input" oninput="handleVideoUrlOrFilePreview()"
+                                    placeholder="https://www.youtube.com/watch?v=... hoặc https://.../bai-giang.mp4"
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none">
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Mô tả / Ghi chú bài giảng</label>
-                                <textarea id="video-desc-input" rows="3" placeholder="Tóm tắt nội dung bài giảng, mốc thời gian các câu chữa..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none"></textarea>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Mô tả / Ghi chú
+                                    bài giảng</label>
+                                <textarea id="video-desc-input" rows="3"
+                                    placeholder="Tóm tắt nội dung bài giảng, mốc thời gian các câu chữa..."
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none"></textarea>
                             </div>
 
                             <div class="pt-2 flex items-center justify-end gap-3">
-                                <button type="button" onclick="clearTeachingVideoDraft()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                <button type="button" onclick="clearTeachingVideoDraft()"
+                                    class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
                                     Làm mới form
                                 </button>
-                                <button type="button" onclick="saveAndPublishTeachingVideo()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
+                                <button type="button" onclick="saveAndPublishTeachingVideo()"
+                                    class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
                                     <i data-lucide="video" class="w-4 h-4"></i>
                                     <span>Lưu & Xuất bản Video</span>
                                 </button>
@@ -879,9 +1185,12 @@
                                     <i data-lucide="play-circle" class="w-4 h-4 text-indigo-600"></i>
                                     <span>Xem trước Video dạy học</span>
                                 </h4>
-                                <button type="button" id="clear-video-source-btn" onclick="clearSelectedVideoSource()" class="hidden text-xs font-bold text-rose-600 hover:underline">Xóa link video</button>
+                                <button type="button" id="clear-video-source-btn" onclick="clearSelectedVideoSource()"
+                                    class="hidden text-xs font-bold text-rose-600 hover:underline">Xóa link
+                                    video</button>
                             </div>
-                            <div id="video-preview-container" class="aspect-video w-full rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center text-slate-400 text-xs px-4 text-center">
+                            <div id="video-preview-container"
+                                class="aspect-video w-full rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center text-slate-400 text-xs px-4 text-center">
                                 Dán link YouTube hoặc link video để xem trước tại đây.
                             </div>
                         </div>
@@ -892,25 +1201,34 @@
             <!-- TAB KHO VIDEO DẠY HỌC RIÊNG -->
             <section id="tab-video-bank" class="hidden fade-in space-y-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div
+                        class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                         <div>
                             <h2 class="text-xl font-bold text-slate-900">Kho Video Dạy Học</h2>
-                            <p class="text-xs text-slate-500 mt-1">Quản lý và lọc toàn bộ video dạy học theo Cấp / Lớp • Môn học • Đề thi / Luyện tập • Mức độ.</p>
+                            <p class="text-xs text-slate-500 mt-1">Quản lý và lọc toàn bộ video dạy học theo Cấp / Lớp •
+                                Môn học • Đề thi / Luyện tập • Mức độ.</p>
                         </div>
-                        <button onclick="switchAdminTab('videos')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+                        <button onclick="switchAdminTab('videos')"
+                            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
                             <i data-lucide="plus" class="w-4 h-4"></i> Thêm video mới
                         </button>
                     </div>
 
                     <!-- Bộ lọc Kho video theo cấp / lớp / dạng -->
-                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div
+                        class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tìm kiếm video</label>
-                            <input type="text" id="vid-bank-search" oninput="renderManagedVideosGrid()" placeholder="Tên bài giảng hoặc môn..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
+                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tìm kiếm
+                                video</label>
+                            <input type="text" id="vid-bank-search" oninput="renderManagedVideosGrid()"
+                                placeholder="Tên bài giảng hoặc môn..."
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cấp / Mục ôn thi</label>
-                            <select id="vid-bank-level-filter" onchange="renderManagedVideosGrid()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
+                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cấp / Mục ôn
+                                thi</label>
+                            <select id="vid-bank-level-filter" onchange="renderManagedVideosGrid()"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
                                 <option value="">Tất cả cấp & mục</option>
                                 <option value="THCS">THCS (Lớp 6 - 9)</option>
                                 <option value="THPT">THPT (Lớp 10 - 12)</option>
@@ -922,7 +1240,8 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Lớp cụ thể</label>
-                            <select id="vid-bank-grade-filter" onchange="renderManagedVideosGrid()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
+                            <select id="vid-bank-grade-filter" onchange="renderManagedVideosGrid()"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
                                 <option value="">Tất cả lớp</option>
                                 <option value="Lớp 6">Lớp 6</option>
                                 <option value="Lớp 7">Lớp 7</option>
@@ -935,7 +1254,8 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Dạng bài</label>
-                            <select id="vid-bank-mode-filter" onchange="renderManagedVideosGrid()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
+                            <select id="vid-bank-mode-filter" onchange="renderManagedVideosGrid()"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800">
                                 <option value="">Tất cả dạng</option>
                                 <option value="Đề thi">Đề thi</option>
                                 <option value="Luyện tập">Luyện tập</option>
@@ -953,9 +1273,13 @@
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div>
                             <h2 class="text-xl font-bold text-slate-900">Kho đề thi đã xuất bản</h2>
-                            <p class="text-xs text-slate-500 mt-1">Bấm vào đề hoặc bấm <strong>Chỉnh sửa & Đáp án Word</strong> để sửa đề và cập nhật đáp án thật từ file <strong>.docx</strong> / <strong>ảnh</strong>.</p>
+                            <p class="text-xs text-slate-500 mt-1">Bấm vào đề hoặc bấm <strong>Chỉnh sửa & Đáp án
+                                    Word</strong> để sửa đề và cập nhật đáp án thật từ file <strong>.docx</strong> /
+                                <strong>ảnh</strong>.
+                            </p>
                         </div>
-                        <button onclick="switchAdminTab('upload')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                        <button onclick="switchAdminTab('upload')"
+                            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-4 h-4"></i> Thêm đề mới
                         </button>
                     </div>
@@ -971,20 +1295,26 @@
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div>
                                 <h2 id="sub-panel-heading" class="font-bold text-slate-900 text-base">Chọn học sinh</h2>
-                                <p id="sub-panel-subheading" class="text-xs text-slate-500">Bấm chọn tên học sinh để xem riêng các bài đã nộp</p>
+                                <p id="sub-panel-subheading" class="text-xs text-slate-500">Bấm chọn tên học sinh để xem
+                                    riêng các bài đã nộp</p>
                             </div>
-                            <button onclick="refreshAllAdminData()" title="Làm mới dữ liệu" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            <button onclick="refreshAllAdminData()" title="Làm mới dữ liệu"
+                                class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
                                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                             </button>
                         </div>
 
                         <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                            <input type="text" id="sub-filter-search" oninput="handleSubmissionFilterChange()" placeholder="Tìm tên hoặc tài khoản học sinh..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
+                            <input type="text" id="sub-filter-search" oninput="handleSubmissionFilterChange()"
+                                placeholder="Tìm tên hoặc tài khoản học sinh..."
+                                class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
                             <div class="grid grid-cols-2 gap-2">
-                                <select id="sub-filter-exam" onchange="handleSubmissionFilterChange()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+                                <select id="sub-filter-exam" onchange="handleSubmissionFilterChange()"
+                                    class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
                                     <option value="">Tất cả đề thi</option>
                                 </select>
-                                <select id="sub-filter-feedback" onchange="handleSubmissionFilterChange()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+                                <select id="sub-filter-feedback" onchange="handleSubmissionFilterChange()"
+                                    class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
                                     <option value="">Tất cả trạng thái</option>
                                     <option value="unreviewed">Chưa nhận xét</option>
                                     <option value="reviewed">Đã nhận xét</option>
@@ -995,71 +1325,91 @@
                         <div id="student-groups-list" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1"></div>
 
                         <div id="selected-student-submissions-view" class="hidden space-y-3">
-                            <div class="flex items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5">
+                            <div
+                                class="flex items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5">
                                 <div class="min-w-0">
                                     <div class="text-[10px] font-bold uppercase text-indigo-600">Đang xem bài của</div>
-                                    <div id="active-student-group-title" class="text-sm font-bold text-indigo-950 truncate">---</div>
+                                    <div id="active-student-group-title"
+                                        class="text-sm font-bold text-indigo-950 truncate">---</div>
                                 </div>
-                                <button type="button" onclick="backToStudentGroupsList()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold shrink-0 transition flex items-center gap-1">
+                                <button type="button" onclick="backToStudentGroupsList()"
+                                    class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold shrink-0 transition flex items-center gap-1">
                                     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                                     <span>Đổi học sinh</span>
                                 </button>
                             </div>
 
-                            <div id="submissions-list-container" class="space-y-2.5 max-h-[510px] overflow-y-auto pr-1"></div>
+                            <div id="submissions-list-container" class="space-y-2.5 max-h-[510px] overflow-y-auto pr-1">
+                            </div>
                         </div>
                     </div>
 
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                         <div id="submission-review-placeholder" class="py-20 text-center text-slate-400 space-y-2">
                             <i data-lucide="mouse-pointer-click" class="w-10 h-10 mx-auto text-slate-300"></i>
-                            <p class="text-sm font-medium text-slate-500">Chọn tên học sinh bên trái, sau đó chọn một bài làm để xem chi tiết và gửi nhận xét.</p>
+                            <p class="text-sm font-medium text-slate-500">Chọn tên học sinh bên trái, sau đó chọn một
+                                bài làm để xem chi tiết và gửi nhận xét.</p>
                         </div>
 
                         <div id="submission-review-panel" class="hidden space-y-5">
-                            <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div
+                                class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
                                 <div>
-                                    <span id="rev-student-name" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">Học sinh</span>
-                                    <h3 id="rev-exam-title" class="text-lg font-bold text-slate-900 mt-2">Tên đề thi</h3>
+                                    <span id="rev-student-name"
+                                        class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">Học
+                                        sinh</span>
+                                    <h3 id="rev-exam-title" class="text-lg font-bold text-slate-900 mt-2">Tên đề thi
+                                    </h3>
                                     <p id="rev-meta" class="text-xs text-slate-500 mt-0.5">Nộp lúc: --</p>
                                 </div>
 
                                 <div class="bg-slate-900 text-white rounded-2xl px-5 py-3 text-center">
-                                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Điểm số (Thang 10)</div>
-                                    <div id="rev-score" class="text-2xl font-extrabold text-emerald-400 mt-0.5">0.00</div>
+                                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Điểm số
+                                        (Thang 10)</div>
+                                    <div id="rev-score" class="text-2xl font-extrabold text-emerald-400 mt-0.5">0.00
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-3 gap-3 text-center">
                                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
                                     <div class="text-xs text-emerald-700 font-medium">Mục / Câu đúng</div>
-                                    <div id="rev-correct-count" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</div>
+                                    <div id="rev-correct-count" class="text-xl font-extrabold text-emerald-700 mt-0.5">0
+                                    </div>
                                 </div>
                                 <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
                                     <div class="text-xs text-rose-700 font-medium">Mục / Câu sai</div>
-                                    <div id="rev-wrong-count" class="text-xl font-extrabold text-rose-700 mt-0.5">0</div>
+                                    <div id="rev-wrong-count" class="text-xl font-extrabold text-rose-700 mt-0.5">0
+                                    </div>
                                 </div>
                                 <div class="bg-slate-100 border border-slate-200 rounded-xl p-3">
                                     <div class="text-xs text-slate-600 font-medium">Chưa làm</div>
-                                    <div id="rev-unanswered-count" class="text-xl font-extrabold text-slate-700 mt-0.5">0</div>
+                                    <div id="rev-unanswered-count" class="text-xl font-extrabold text-slate-700 mt-0.5">
+                                        0</div>
                                 </div>
                             </div>
 
                             <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-2">
-                                <label class="block text-xs font-bold uppercase text-indigo-900">Nhận xét tổng quát của Admin cho bài làm này:</label>
-                                <textarea id="rev-overall-comment" rows="2" placeholder="Nhập lời nhận xét, đánh giá chung hoặc hướng dẫn ôn tập cho học sinh..." class="w-full bg-white border border-indigo-200 focus:border-indigo-500 rounded-xl p-3 text-sm text-slate-800 focus:outline-none"></textarea>
+                                <label class="block text-xs font-bold uppercase text-indigo-900">Nhận xét tổng quát của
+                                    Admin cho bài làm này:</label>
+                                <textarea id="rev-overall-comment" rows="2"
+                                    placeholder="Nhập lời nhận xét, đánh giá chung hoặc hướng dẫn ôn tập cho học sinh..."
+                                    class="w-full bg-white border border-indigo-200 focus:border-indigo-500 rounded-xl p-3 text-sm text-slate-800 focus:outline-none"></textarea>
                             </div>
 
                             <div class="space-y-2.5">
                                 <div class="flex items-center justify-between">
                                     <h4 class="font-bold text-sm text-slate-800">Chi tiết từng câu / ý & Nhận xét</h4>
-                                    <span class="text-[11px] text-slate-400">Học sinh sẽ thấy nhận xét này ngay lập tức</span>
+                                    <span class="text-[11px] text-slate-400">Học sinh sẽ thấy nhận xét này ngay lập
+                                        tức</span>
                                 </div>
-                                <div id="rev-questions-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+                                <div id="rev-questions-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                                </div>
                             </div>
 
                             <div class="pt-3 border-t border-slate-100 flex justify-end">
-                                <button onclick="saveAdminFeedbackForSubmission()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
+                                <button onclick="saveAdminFeedbackForSubmission()"
+                                    class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
                                     <i data-lucide="send" class="w-4 h-4"></i>
                                     <span>Lưu & Gửi nhận xét cho Học sinh</span>
                                 </button>
@@ -1076,30 +1426,42 @@
                         <div class="pb-3 border-b border-slate-100">
                             <h2 class="text-lg font-bold text-slate-900">Cấp Tài Khoản Học Sinh Mới</h2>
                             <p class="text-xs text-slate-500 mt-1">
-                                Tài khoản được cấp sẽ tự động gắn với ID Private <strong id="form-admin-pid-label" class="font-mono text-indigo-700">---</strong> của bạn. Học sinh cần nhập đúng <strong>Tài khoản + Mật khẩu + ID Private</strong> này để đăng nhập.
+                                Tài khoản được cấp sẽ tự động gắn với ID Private <strong id="form-admin-pid-label"
+                                    class="font-mono text-indigo-700">---</strong> của bạn. Học sinh cần nhập đúng
+                                <strong>Tài khoản + Mật khẩu + ID Private</strong> này để đăng nhập.
                             </p>
                         </div>
 
                         <form onsubmit="handleCreateStudentAccount(event)" class="space-y-3.5">
                             <div>
-                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Họ và tên học sinh <span class="text-rose-500">*</span></label>
-                                <input type="text" id="new-stu-fullname" required placeholder="VD: Trần Thị Minh Anh" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none">
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Họ và tên học sinh
+                                    <span class="text-rose-500">*</span></label>
+                                <input type="text" id="new-stu-fullname" required placeholder="VD: Trần Thị Minh Anh"
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none">
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tên đăng nhập (Tài khoản) <span class="text-rose-500">*</span></label>
-                                <input type="text" id="new-stu-username" required placeholder="VD: minhanh2025" class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-900 focus:outline-none">
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tên đăng nhập (Tài
+                                    khoản) <span class="text-rose-500">*</span></label>
+                                <input type="text" id="new-stu-username" required placeholder="VD: minhanh2025"
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-900 focus:outline-none">
                             </div>
 
                             <div>
                                 <div class="flex items-center justify-between mb-1">
-                                    <label class="block text-xs font-bold uppercase text-slate-500">Mật khẩu cấp cho học sinh <span class="text-rose-500">*</span></label>
-                                    <button type="button" onclick="generateRandomStudentPassword()" class="text-[11px] font-semibold text-indigo-600 hover:underline">Tạo mật khẩu ngẫu nhiên</button>
+                                    <label class="block text-xs font-bold uppercase text-slate-500">Mật khẩu cấp cho học
+                                        sinh <span class="text-rose-500">*</span></label>
+                                    <button type="button" onclick="generateRandomStudentPassword()"
+                                        class="text-[11px] font-semibold text-indigo-600 hover:underline">Tạo mật khẩu
+                                        ngẫu nhiên</button>
                                 </div>
-                                <input type="text" id="new-stu-password" required minlength="4" placeholder="Nhập mật khẩu..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm font-mono font-semibold text-slate-900 focus:outline-none">
+                                <input type="text" id="new-stu-password" required minlength="4"
+                                    placeholder="Nhập mật khẩu..."
+                                    class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm font-mono font-semibold text-slate-900 focus:outline-none">
                             </div>
 
-                            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                            <button type="submit"
+                                class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
                                 <i data-lucide="user-plus" class="w-4 h-4"></i>
                                 <span>Cấp tài khoản học sinh</span>
                             </button>
@@ -1109,12 +1471,15 @@
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
-                                <h3 class="text-lg font-bold text-slate-900">Danh sách & Trạng thái học sinh realtime</h3>
+                                <h3 class="text-lg font-bold text-slate-900">Danh sách & Trạng thái học sinh realtime
+                                </h3>
                                 <p class="text-xs text-slate-500">
-                                    Đang online: <strong id="stu-online-count" class="text-emerald-700">0</strong> • Đang làm bài: <strong id="stu-testing-count" class="text-indigo-700">0</strong>
+                                    Đang online: <strong id="stu-online-count" class="text-emerald-700">0</strong> •
+                                    Đang làm bài: <strong id="stu-testing-count" class="text-indigo-700">0</strong>
                                 </p>
                             </div>
-                            <select id="stu-status-filter" onchange="renderManagedStudentsList()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700">
+                            <select id="stu-status-filter" onchange="renderManagedStudentsList()"
+                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700">
                                 <option value="all">Tất cả học sinh</option>
                                 <option value="online">Đang online</option>
                                 <option value="testing">Đang làm bài</option>
@@ -2295,7 +2660,7 @@
                     if (existing && existing.sessionId === sessId) return null;
                     return;
                 });
-            } catch (_) {}
+            } catch (_) { }
         }
 
         // =========================================================================
@@ -2694,8 +3059,8 @@
                         </div>
                         <div class="space-y-1.5 pl-2 border-l-2 border-indigo-300">
                             ${q.statements.length === 0
-                                ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Đang để trống. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
-                                : q.statements.map((st, sIdx) => `
+                        ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Đang để trống. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
+                        : q.statements.map((st, sIdx) => `
                                     <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
                                         <span class="text-xs font-bold text-indigo-950">${escapeHtml(st.label || `Ý ${st.key})`)}</span>
                                         <div class="flex items-center gap-1.5">
@@ -3169,7 +3534,7 @@
                     await hbRef.onDisconnect().cancel();
                     await hbRef.set({ user: username, status: 'offline', activeTab: currentAdminTab, lastSeen: firebase.database.ServerValue.TIMESTAMP });
                 }
-            } catch (_) {}
+            } catch (_) { }
         }
 
         function startAdminHeartbeat(username) {
@@ -3344,7 +3709,7 @@
                         }
                     }
                 }
-            } catch (_) {}
+            } catch (_) { }
             applyAdminAuthState(false);
             return false;
         }
@@ -3578,10 +3943,25 @@
                     document.getElementById('submission-review-placeholder').classList.remove('hidden');
                 }
             }
+            window.__solPdfMod?.refreshExams();
         }
 
         function refreshAllAdminData() {
             refreshFilteredAdminCollections();
+        }
+
+        function mountSolutionPdfTab() {
+            const el = document.getElementById('tab-solutions');
+            if (!el || !window.SolutionPdfModule) return;
+            if (!window.__solPdfMod) {
+                window.__solPdfMod = new window.SolutionPdfModule({
+                    rtdb,
+                    getAdminSession: () => currentAdminSession,
+                    getExams: () => cachedExams,
+                    onNotify: (msg, type) => showToast(msg, type || 'info')
+                });
+            }
+            window.__solPdfMod.mount(el);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -3659,7 +4039,7 @@
             if (currentAdminSession?.user && !currentAdminSession.disabled && currentAdminSessionId) {
                 writeHeartbeatOnce(currentAdminSession.user, true);
             }
-            ['upload', 'videos', 'video-bank', 'manage', 'submissions', 'students'].forEach(t => {
+            ['upload', 'videos', 'video-bank', 'manage', 'submissions', 'students', 'solutions'].forEach(t => {
                 const sec = document.getElementById(`tab-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (!sec || !btn) return;
@@ -3673,6 +4053,9 @@
             });
             if (tab === 'videos' || tab === 'video-bank' || tab === 'manage' || tab === 'submissions' || tab === 'students') {
                 refreshFilteredAdminCollections();
+            }
+            if (tab === 'solutions') {
+                mountSolutionPdfTab();
             }
         }
 
@@ -4178,8 +4561,8 @@
                         </div>
                         <div class="space-y-1.5 pl-2 border-l-2 border-indigo-300">
                             ${q.statements.length === 0
-                                ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Đang để trống. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
-                                : q.statements.map((st, sIdx) => `
+                        ? `<div class="p-2.5 rounded-lg bg-white/80 border border-dashed border-indigo-200 text-xs text-slate-500">Đang để trống. Bấm <strong>+ Thêm ý</strong> để thêm từng ý Đúng / Sai.</div>`
+                        : q.statements.map((st, sIdx) => `
                                     <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
                                         <span class="text-xs font-bold text-indigo-950">${escapeHtml(st.label || `Ý ${st.key})`)}</span>
                                         <div class="flex items-center gap-1.5">
@@ -4539,8 +4922,8 @@
                                 <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold">${g.submissions.length} bài đã nộp</span>
                                 <span>ĐTB: <strong class="text-slate-800">${avgScore}đ</strong></span>
                                 ${g.unreviewedCount > 0
-                                    ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">${g.unreviewedCount} chưa nhận xét</span>`
-                                    : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">Đã nhận xét hết</span>`}
+                        ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">${g.unreviewedCount} chưa nhận xét</span>`
+                        : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">Đã nhận xét hết</span>`}
                             </div>
                         </div>
                         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -4638,5 +5021,7 @@
             return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
         }
     </script>
+    <script src="solution_pdf_module.js"></script>
 </body>
+
 </html>
